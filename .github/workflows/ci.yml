@@ -64,7 +64,8 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest
+          # Przy błędzie wypisuje szczegóły nieudanych testów do logu (raport HTML jest tylko w artefakcie).
+          script: ./gradlew connectedDebugAndroidTest || { find app/build/outputs/androidTest-results -name '*.xml' -exec grep -h -B1 -A25 '<failure' {} + ; exit 1; }
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
