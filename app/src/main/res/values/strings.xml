@@ -11,4 +11,8 @@
     <string name="placeholder_medications">Tu pojawi się lista leków i suplementów.</string>
     <string name="placeholder_history">Tu pojawi się historia przyjęć.</string>
     <string name="placeholder_settings">Tu pojawią się ustawienia.</string>
+    <string name="slot_morning">Rano</string>
+    <string name="slot_noon">Południe</string>
+    <string name="slot_evening">Wieczór</string>
+    <string name="slot_bedtime">Przed snem</string>
 </resources>
