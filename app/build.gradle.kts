@@ -39,8 +39,24 @@ android {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }
 
+    // Klucz wydania tylko ze zmiennych środowiskowych (sekrety CI albo lokalnie), nigdy z repozytorium.
+    val releaseStore = System.getenv("RELEASE_STORE_FILE")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Bez klucza wydania (np. CI dla PR) podpisujemy kluczem debug, żeby dało się sprawdzić wersję po R8.
+            // Workflow release.yml bez sekretów kończy się błędem, więc taki plik nie trafi do wydania.
+            signingConfig = signingConfigs.getByName(if (releaseStore != null) "release" else "debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -1,0 +1,81 @@
+name: Release
+
+# Tag vX.Y.Z: buduje podpisane APK (R8), sprawdza uruchomienie na emulatorze i publikuje GitHub Release.
+# Wymagane sekrety: RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD.
+# Bez sekretów workflow kończy się ostrzeżeniem i niczego nie publikuje (wydanie można wtedy dodać ręcznie).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0" > /dev/null
+      - name: Check version matches tag
+        run: |
+          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::versionName $version nie zgadza się z tagiem $GITHUB_REF_NAME"; exit 1; }
+      - name: Build signed APK
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::warning::Brak sekretu RELEASE_KEYSTORE_BASE64, APK nie zostanie zbudowane ani opublikowane."
+            exit 0
+          fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          RELEASE_STORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew assembleRelease
+          rm "$RUNNER_TEMP/release.jks"
+          apk="planer-lekow-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          ./gradlew --stop  # zwalnia pamięć przed emulatorem
+      - name: Free disk space
+        # Obraz emulatora potrzebuje ok. 7,5 GB; runner ma czasem za mało wolnego miejsca.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - name: Enable KVM
+        if: env.APK != ''
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke test on emulator
+        if: env.APK != ''
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          disk-size: 4096M
+          # Wersja po R8: instalacja, uruchomienie i brak awarii przez 15 s.
+          script: ./scripts/smoke-test.sh "$APK"
+      - name: Publish release
+        if: env.APK != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --clobber
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --title "Planer leków ${GITHUB_REF_NAME#v}" \
+            --notes-file docs/release-notes/${GITHUB_REF_NAME}.md --latest

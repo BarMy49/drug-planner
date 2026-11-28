@@ -53,6 +53,6 @@ Kopie wyeksportowane przez użytkownika trzeba usunąć samodzielnie.
 
 ---
 
-Aplikacja nie jest dystrybuowana przez Google Play (decyzja D26), więc formularz Data Safety nie jest
+Aplikacja nie jest dystrybuowana przez Google Play, więc formularz Data Safety nie jest
 potrzebny. Gdyby to się zmieniło: aplikacja nie zbiera danych w rozumieniu Play (nic nie opuszcza urządzenia),
 a uprawnienia `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` i `SCHEDULE_EXACT_ALARM` wymagają deklaracji w Play Console.

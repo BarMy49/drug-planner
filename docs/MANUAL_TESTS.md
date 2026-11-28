@@ -45,15 +45,15 @@ Podgląd ustawionego alarmu: `adb shell dumpsys alarm | grep -A3 pl.drugplanner`
 5. Kilka dawek o tej samej godzinie: jedno powiadomienie z listą, „Wszystkie wzięte” oznacza wszystkie.
 6. Brak reakcji: przypomnienie wraca co 15 min, maksymalnie 3 razy (ustawienie).
 7. Ekran blokady: przy włączonej prywatności widać tylko „Czas na leki”.
-8. Widget (M4): ✓ przy zamkniętej aplikacji oznacza dawkę i zmniejsza zapas.
+8. Widget: ✓ przy zamkniętej aplikacji oznacza dawkę i zmniejsza zapas.
 
-## 6. Tryb samolotowy przy synchronizacji katalogu (M5)
+## 6. Tryb samolotowy przy synchronizacji katalogu
 
 1. Włącz tryb samolotowy, Ustawienia → Katalog → Synchronizuj teraz.
 2. Oczekiwane: komunikat o błędzie, dotychczasowy katalog działa (wyszukiwanie zwraca wyniki).
 3. Przerwij pobieranie w trakcie (wyłącz Wi-Fi). Oczekiwane: katalog bez zmian, kolejna synchronizacja się udaje.
 
-## 7. Kopia zapasowa i historia (M6)
+## 7. Kopia zapasowa i historia
 
 1. Ustawienia → Kopia zapasowa → Eksportuj, zapisz plik na Dysku Google lub w Pobranych.
 2. Wyczyść dane aplikacji, przejdź onboarding, Importuj ten plik → podgląd pokazuje liczbę leków → Zastąp → potwierdź.

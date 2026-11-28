@@ -26,7 +26,7 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 
-/** Kryteria M5: wyszukiwanie bez polskich znaków, wyszukiwanie po EAN, błąd pobierania nie psuje katalogu. */
+/** Wyszukiwanie bez polskich znaków, wyszukiwanie po EAN, błąd pobierania nie psuje katalogu. */
 @RunWith(AndroidJUnit4::class)
 class CatalogTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
