@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 6–11: automatyczna kopia Androida. Dane użytkownika tak, katalog leków nie (pobiera się ponownie). -->
+<full-backup-content>
+    <include domain="database" path="app.db" />
+    <include domain="database" path="app.db-wal" />
+    <include domain="database" path="app.db-shm" />
+    <include domain="file" path="datastore/settings.preferences_pb" />
+</full-backup-content>

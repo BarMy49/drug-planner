@@ -53,6 +53,14 @@ Podgląd ustawionego alarmu: `adb shell dumpsys alarm | grep -A3 pl.drugplanner`
 2. Oczekiwane: komunikat o błędzie, dotychczasowy katalog działa (wyszukiwanie zwraca wyniki).
 3. Przerwij pobieranie w trakcie (wyłącz Wi-Fi). Oczekiwane: katalog bez zmian, kolejna synchronizacja się udaje.
 
+## 7. Kopia zapasowa i historia (M6)
+
+1. Ustawienia → Kopia zapasowa → Eksportuj, zapisz plik na Dysku Google lub w Pobranych.
+2. Wyczyść dane aplikacji, przejdź onboarding, Importuj ten plik → podgląd pokazuje liczbę leków → Zastąp → potwierdź.
+3. Oczekiwane: leki, harmonogramy, zapas i Historia jak przed eksportem; przypomnienia działają.
+4. Automatyczna kopia Androida: `adb shell bmgr backupnow pl.drugplanner`, odinstaluj i zainstaluj ponownie (przywrócenie następuje przy instalacji). Oczekiwane: dane wróciły, katalog jest pusty do pierwszej synchronizacji.
+5. Historia z TalkBack: każdy dzień czyta datę i stan, wybrany dzień jest oznaczony jako wybrany.
+
 ## Wyniki
 
 | Data | Urządzenie / Android | Test | Wynik | Uwagi |

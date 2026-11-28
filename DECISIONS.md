@@ -124,7 +124,7 @@ Builder (Python, tylko biblioteka standardowa) tworzy tabele z pliku `app/schema
 GitHub Releases tego repozytorium, stały tag `catalog-latest`. Manifest: `https://github.com/BarMy49/drug-planner/releases/download/catalog-latest/manifest.json` (`BuildConfig.CATALOG_MANIFEST_URL`). Plik bazy ma w nazwie wersję, a manifest jest wysyłany jako ostatni. Manifest ma dodatkowe pole `schemaVersion`; aplikacja ignoruje katalog o innym schemacie lub kraju.
 
 ### D37. Podmiana katalogu
-Plik jest pobierany do `noBackupFilesDir` (ten sam system plików co baza), sprawdzany (rozmiar, sha256, `user_version`, `PRAGMA integrity_check`), a potem `CatalogStore` zamyka bazę i podmienia plik jednym `ATOMIC_MOVE`. Każdy błąd usuwa plik tymczasowy i zostawia poprzedni katalog. Wersja zainstalowanego katalogu jest w DataStore (0 = wersja z assets).
+Plik jest pobierany do `noBackupFilesDir` (ten sam system plików co baza), sprawdzany (rozmiar, sha256, `user_version`, `PRAGMA integrity_check`), a potem `CatalogStore` zamyka bazę i podmienia plik jednym `ATOMIC_MOVE`. Każdy błąd usuwa plik tymczasowy i zostawia poprzedni katalog. Wersja zainstalowanego katalogu jest w osobnym DataStore `catalog_state` (0 = wersja z assets), który nie trafia do kopii Androida (D45).
 
 ### D38. Synchronizacja
 `CatalogSyncWorker` co 7 dni, domyślnie tylko sieć bez limitu (`UNMETERED`, ustawienie „tylko Wi-Fi”). „Synchronizuj teraz” to jawne żądanie użytkownika, więc wystarcza dowolna sieć. Błąd: ponowienie z wykładniczym opóźnieniem (do 3 prób). WorkManager jest inicjalizowany przez aplikację z `HiltWorkerFactory`. Pobieranie nie wysyła identyfikatorów (stały User-Agent, bez ciasteczek i cache).
@@ -137,3 +137,23 @@ Skan i wybór z katalogu ustawiają postać na podstawie słów kluczowych w opi
 
 ### D41. Kreator: krok „Skąd dodać”
 Kreator ma teraz cztery kroki: źródło (wyszukiwarka z podpowiedziami od 2 znaków, skan, ręcznie) → dane → harmonogramy → zapas. Uzupełnia D18.
+
+## M6: Historia, kopia zapasowa, wykończenie
+
+### D42. Historia liczona z dziennika i bieżących harmonogramów
+Przyszłe dawki nie są zapisywane (D-M1), więc historia dnia to dawki wyliczone przez `DoseCalculator` z bieżących harmonogramów plus wpisy z dziennika. Dawka z przeszłości bez wpisu jest „nieprzyjęta” (status OVERDUE po oknie 60 min). Wpisy, które nie pasują do żadnej bieżącej dawki (doraźne, z usuniętego lub zmienionego harmonogramu, z zarchiwizowanego lub usuniętego leku), są pokazywane osobno i nie wpływają na znacznik dnia. Skutek: edycja harmonogramu z datą początku w przeszłości zmienia też przeszłe znaczniki „nieprzyjęte”. Wpisy przyjęte i pominięte nigdy nie znikają. Jeśli to przeszkadza, trzeba będzie wersjonować harmonogramy (zamykać stary `endDate` przy edycji), co zostawiamy na później.
+
+### D43. Znaczniki dni
+Priorytet: nieprzyjęta > dzień w toku > wszystkie przyjęte > wszystkie pominięte > część pominięta. Dni bez zaplanowanych dawek i dni przyszłe nie mają znacznika. Każdy stan ma inny kształt (●, ◐, ○, ✕), nie tylko kolor, a komórka ma opis dla TalkBack („data, stan”). Tydzień zaczyna się w poniedziałek. Nie można przejść do miesięcy po bieżącym.
+
+### D44. Format kopii zapasowej
+Jeden plik JSON (`schemaVersion` 1, `app` = `pl.drugplanner`) z lekami, porami dnia, harmonogramami, dziennikiem i ruchami zapasu. Bez ustawień, drzemek i katalogu. Plik nie jest szyfrowany; ostrzega o tym opis w Ustawieniach. Import najpierw sprawdza cały plik (odwołania, daty, godziny), potem pokazuje podgląd, a zapis odbywa się w jednej transakcji. „Zastąp” wymaga drugiego potwierdzenia i zachowuje oryginalne identyfikatory. „Dołącz” dodaje leki jako nowe (nowe identyfikatory) i łączy pory dnia o tej samej nazwie i godzinie, więc dwukrotne dołączenie tego samego pliku zdubluje leki. Pliki z nowszym `schemaVersion` są odrzucane, nieznane pola ignorowane.
+
+### D45. Automatyczna kopia Androida
+`allowBackup=true` z regułami `include`: tylko `app.db` (z `-wal`/`-shm`) i `datastore/settings.preferences_pb`. Katalog leków (`catalog.db`) i jego wersja (`catalog_state`) są wyłączone, bo na nowym urządzeniu katalog pobierze się ponownie; dlatego wersja katalogu została przeniesiona do osobnego DataStore. Stan alarmów nie jest kopiowany; po przywróceniu silnik przypomnień planuje alarm od nowa przy pierwszym uruchomieniu.
+
+### D46. Odstęp od paska stanu
+Aplikacja działa w trybie edge-to-edge (wymagany przy targetSdk 36). Ekrany Ustawień i Historii bez własnego paska aplikacji dostały `statusBarsPadding`, żeby treść nie wchodziła pod pasek stanu.
+
+### D47. Polityka prywatności
+Szkic w `docs/PRIVACY_POLICY.md` opisuje faktyczne działanie aplikacji (dane tylko na urządzeniu, jedyny ruch sieciowy to pobieranie katalogu). Dane administratora, kontakt, adres publikacji i ostateczna treść prawna to TODO(human). Notatki do formularza Data Safety w Google Play są w tym samym pliku.
