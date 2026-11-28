@@ -57,3 +57,17 @@ Usunięcie leku usuwa kaskadowo harmonogramy, historię, ruchy i drzemki (ekran 
 
 ### D17. Domyślne pory dnia z zasobów
 Wstawiane przy tworzeniu bazy (`DefaultSlotsCallback`) z etykietami z `strings.xml`, więc w angielskiej wersji systemu nazwy będą angielskie. Później użytkownik może je edytować.
+
+## 2026-11-28 · M2
+
+### D18. Kreator bez kroku „źródło” do czasu M5
+Kreator z sekcji 8 zaczyna się od wyboru: katalog, skan albo ręcznie. Katalog i skaner powstają w M5, więc w M2 kreator ma trzy kroki (dane leku → harmonogramy → zapas). Krok wyboru źródła zostanie dodany w M5.
+
+### D19. Harmonogram doraźny w kreatorze
+Harmonogram AS_NEEDED nie tworzy dawek ani przypomnień. Służy jako domyślna ilość w oknie „Dawka doraźna” na ekranie Dziś. Dawkę doraźną można też zapisać dla leku bez takiego harmonogramu (domyślnie 1).
+
+### D20. Grupowanie na ekranie Dziś
+Dawki z pór dnia są grupowane po porze („Rano · 08:00”), a dawki o konkretnej godzinie tworzą grupę z samą godziną. Grupy są ułożone według najwcześniejszego czasu przyjęcia. Gdy przesunięcie posiłkowe zmienia godzinę, karta pokazuje godzinę przyjęcia.
+
+### D21. Hilt EntryPoint
+`AppEntryPoint` daje dostęp do repozytoriów poza klasami wstrzykiwanymi przez Hilt. Wykorzystają go widget, receivery (M3, M4) i test akceptacyjny M2, który działa na prawdziwej bazie aplikacji w emulatorze.

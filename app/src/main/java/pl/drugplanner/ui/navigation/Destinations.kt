@@ -28,3 +28,9 @@ enum class TopLevelDestination(
     HISTORY(HistoryRoute, R.string.nav_history, Icons.Outlined.CalendarMonth),
     SETTINGS(SettingsRoute, R.string.nav_settings, Icons.Outlined.Settings),
 }
+
+@Serializable data object AddMedicationRoute
+
+@Serializable data class MedicationDetailRoute(
+    val id: Long,
+)

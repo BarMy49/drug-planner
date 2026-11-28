@@ -25,8 +25,8 @@ Decyzje odbiegające od specyfikacji: [DECISIONS.md](DECISIONS.md).
 ## Etapy
 
 - [x] M0: Szkielet
-- [ ] M1: Dane i domena
-- [ ] M2: Leki i ekran Dziś
+- [x] M1: Dane i domena
+- [x] M2: Leki i ekran Dziś
 - [ ] M3: Przypomnienia
 - [ ] M4: Widget
 - [ ] M5: Katalog i skaner

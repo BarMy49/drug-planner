@@ -2,7 +2,7 @@ package pl.drugplanner
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +29,6 @@ class MainActivityTest {
     @Test
     fun switchesTabs() {
         composeRule.onNodeWithText(str(R.string.nav_settings)).performClick()
-        composeRule.onNodeWithText(str(R.string.placeholder_settings)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.settings_slots_title)).assertIsDisplayed()
     }
 }
