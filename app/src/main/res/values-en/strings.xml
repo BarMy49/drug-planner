@@ -11,4 +11,8 @@
     <string name="placeholder_medications">Your medications and supplements will appear here.</string>
     <string name="placeholder_history">Your intake history will appear here.</string>
     <string name="placeholder_settings">Settings will appear here.</string>
+    <string name="slot_morning">Morning</string>
+    <string name="slot_noon">Noon</string>
+    <string name="slot_evening">Evening</string>
+    <string name="slot_bedtime">Bedtime</string>
 </resources>

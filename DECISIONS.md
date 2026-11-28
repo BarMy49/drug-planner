@@ -25,3 +25,35 @@ Specyfikacja zostawia `<package>` otwarty. Nazwa wyświetlana: „Planer leków�
 
 ### D7. Testy instrumentalne w CI na emulatorze API 34
 Osobne zadanie CI uruchamia `connectedDebugAndroidTest` przez `reactivecircus/android-emulator-runner`. Lokalne środowisko budowania (kontener w chmurze) nie ma KVM, więc testy instrumentalne są weryfikowane wyłącznie w CI.
+
+## 2026-11-28 · M1
+
+### D8. Dopasowanie wpisu historii do dawki po (scheduleId, plannedDate)
+Harmonogram ma jedną godzinę, więc daje najwyżej jedną dawkę dziennie. `DoseCalculator` łączy `IntakeLog` i `Snooze` z dawką po parze (scheduleId, plannedDate), a nie po godzinie. Dzięki temu zmiana godziny pory dnia po przyjęciu dawki nie „odtwarza” jej jako niewziętej. `plannedTime` jest nadal zapisywany (historia) i zostaje unikalny indeks (scheduleId, plannedDate, plannedTime) ze specyfikacji. Dodatkowo `StockDao.recordIntake` sprawdza istniejący wpis dla (scheduleId, plannedDate), więc podwójne stuknięcie nie odejmie zapasu dwa razy.
+
+### D9. Przesunięcie posiłkowe tylko dla pór dnia
+Specyfikacja mówi, że godzina pory oznacza godzinę posiłku. Dla harmonogramu z konkretną godziną (EXACT) przyjmujemy, że użytkownik podał godzinę przyjęcia, więc relacja do posiłku jest tylko opisem i nie przesuwa czasu.
+
+### D10. `plannedTime` w IntakeLog to godzina z harmonogramu bez przesunięcia
+Zgodnie z modelem `Dose` (plannedTime + effectiveTime). Przesunięcie może przenieść `effectiveTime` na sąsiedni dzień (np. „Przed snem 22:00, 150 min po jedzeniu” → 00:30), ale dawka należy do swojego `plannedDate`.
+
+### D11. Sygnatury DoseCalculator
+`dosesFor(date, input, now, zone)`: dane (leki, harmonogramy, pory, logi, drzemki) są zebrane w `DoseCalculator.Input`, a dodatkowo potrzebne są leki (Dose zawiera medication) i `now` (do statusów DUE/OVERDUE). `nextTriggerTime(now, input, zone, stockCheckTime)` nigdy nie zwraca chwili późniejszej niż najbliższa północ, więc przegląda tylko wczoraj, dziś i jutro. Dodatkowo `dosesToNotify(now, input, zone, lookback = 15 min)` zwraca dawki, których przypomnienie wypadło w ostatnim kwadransie (pokrywa okno setWindow i opóźnienia Doze); użyje go AlarmReceiver w M3.
+
+### D12. Ponowne przypomnienia po drzemce
+Po drzemce kolejne przypomnienia liczone są od końca drzemki (remindAt + k × interwał), z tym samym limitem powtórzeń.
+
+### D13. Klucz drzemki
+`Snooze` ma klucz główny (scheduleId, plannedDate): nowa drzemka tej samej dawki zastępuje poprzednią. Wzięcie lub pominięcie dawki usuwa jej drzemkę w tej samej transakcji.
+
+### D14. Zapas: zaokrąglanie i ruchy
+Zapas jest liczony z dokładnością do 0,001 (`StockMath`), żeby sumy ułamków (0,1 × 10) nie dryfowały. Początkowy zapas przy dodaniu leku zapisujemy jako ruch REFILL, a korektę jako ruch CORRECTION o różnicę, więc stan zawsze wynika z dziennika ruchów. Gdy lek nie ma włączonego śledzenia zapasu (`trackStock = false`), przyjęcie nie tworzy ruchu. Ujemny zapas daje prognozę 0 dni.
+
+### D15. Klucze obce
+Usunięcie leku usuwa kaskadowo harmonogramy, historię, ruchy i drzemki (ekran szczegółów wymaga potwierdzenia). Usunięcie harmonogramu zostawia historię (`scheduleId` → null). Pory dnia używanej w harmonogramie nie można usunąć (RESTRICT). Ruch INTAKE po cofnięciu traci powiązanie z usuniętym logiem (`intakeLogId` → null), a ruch UNDO ma `intakeLogId = null`.
+
+### D16. Typy kolumn
+`LocalDate` i `LocalTime` jako tekst ISO (np. `2027-03-28`, `08:00`), `Instant` jako milisekundy epoki, enumy jako nazwy. Czytelne w eksporcie i sortowalne.
+
+### D17. Domyślne pory dnia z zasobów
+Wstawiane przy tworzeniu bazy (`DefaultSlotsCallback`) z etykietami z `strings.xml`, więc w angielskiej wersji systemu nazwy będą angielskie. Później użytkownik może je edytować.

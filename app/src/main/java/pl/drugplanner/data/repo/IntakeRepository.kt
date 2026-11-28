@@ -1,0 +1,140 @@
+package pl.drugplanner.data.repo
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import pl.drugplanner.data.db.AppDatabase
+import pl.drugplanner.data.db.IntakeLogEntity
+import pl.drugplanner.data.db.SnoozeEntity
+import pl.drugplanner.data.db.toDomain
+import pl.drugplanner.domain.Dose
+import pl.drugplanner.domain.DoseCalculator
+import pl.drugplanner.domain.IntakeLog
+import pl.drugplanner.domain.IntakeStatus
+import java.time.Duration
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Działania użytkownika na dawkach oraz dane wejściowe dla [DoseCalculator]. */
+@Singleton
+class IntakeRepository
+    @Inject
+    constructor(
+        db: AppDatabase,
+        private val time: TimeProvider,
+        private val changes: DataChanges,
+    ) {
+        private val medicationDao = db.medicationDao()
+        private val scheduleDao = db.scheduleDao()
+        private val slotDao = db.timeSlotDao()
+        private val logDao = db.intakeLogDao()
+        private val snoozeDao = db.snoozeDao()
+        private val stockDao = db.stockDao()
+
+        suspend fun markTaken(dose: Dose): Long = record(dose, IntakeStatus.TAKEN)
+
+        suspend fun markSkipped(dose: Dose): Long = record(dose, IntakeStatus.SKIPPED)
+
+        suspend fun markTaken(
+            scheduleId: Long,
+            plannedDate: LocalDate,
+        ): Long? {
+            val schedule = scheduleDao.get(scheduleId)?.toDomain() ?: return null
+            val slot = schedule.slotId?.let { id -> slotDao.getAll().firstOrNull { it.id == id }?.toDomain() }
+            val plannedTime = DoseCalculator.plannedTimeOf(schedule, slot) ?: return null
+            return insert(schedule.medicationId, scheduleId, plannedDate, plannedTime, IntakeStatus.TAKEN, schedule.doseAmount)
+        }
+
+        /** Dawka doraźna: bez harmonogramu i planowanej godziny. */
+        suspend fun logAsNeeded(
+            medicationId: Long,
+            amount: Double,
+        ): Long {
+            require(amount > 0)
+            return insert(medicationId, null, null, null, IntakeStatus.TAKEN, amount)
+        }
+
+        suspend fun undo(logId: Long) {
+            stockDao.undoIntake(logId, time.now())
+            changes.notifyChanged()
+        }
+
+        suspend fun snooze(
+            dose: Dose,
+            duration: Duration = Duration.ofMinutes(15),
+        ) {
+            snoozeDao.put(SnoozeEntity(dose.schedule.id, dose.plannedDate, dose.plannedTime, time.now().plus(duration)))
+            changes.notifyChanged()
+        }
+
+        fun observeLogsForMedication(medicationId: Long): Flow<List<IntakeLog>> =
+            logDao.observeForMedication(medicationId).map { list -> list.map { it.toDomain() } }
+
+        /** Wszystko, czego potrzebuje [DoseCalculator] dla dni z zakresu [from]..[to]. */
+        fun observeInput(
+            from: LocalDate,
+            to: LocalDate,
+        ): Flow<DoseCalculator.Input> {
+            val zone = time.zone()
+            val logs =
+                logDao.observeBetween(
+                    from,
+                    to,
+                    from.atStartOfDay(zone).toInstant().toEpochMilli(),
+                    to
+                        .plusDays(1)
+                        .atStartOfDay(zone)
+                        .toInstant()
+                        .toEpochMilli() - 1,
+                )
+            return combine(
+                medicationDao.observeAll(),
+                scheduleDao.observeAll(),
+                slotDao.observeAll(),
+                logs,
+                snoozeDao.observeAll(),
+            ) { meds, schedules, slots, logList, snoozes ->
+                DoseCalculator.Input(
+                    medications = meds.map { it.toDomain() },
+                    schedules = schedules.map { it.toDomain() },
+                    slots = slots.map { it.toDomain() },
+                    logs = logList.map { it.toDomain() },
+                    snoozes = snoozes.map { it.toDomain() },
+                )
+            }
+        }
+
+        suspend fun loadInput(
+            from: LocalDate,
+            to: LocalDate,
+        ): DoseCalculator.Input =
+            DoseCalculator.Input(
+                medications = medicationDao.getAll().map { it.toDomain() },
+                schedules = scheduleDao.getAll().map { it.toDomain() },
+                slots = slotDao.getAll().map { it.toDomain() },
+                logs = logDao.getPlannedBetween(from, to).map { it.toDomain() },
+                snoozes = snoozeDao.getAll().map { it.toDomain() },
+            )
+
+        private suspend fun record(
+            dose: Dose,
+            status: IntakeStatus,
+        ): Long = insert(dose.medication.id, dose.schedule.id, dose.plannedDate, dose.plannedTime, status, dose.amount)
+
+        private suspend fun insert(
+            medicationId: Long,
+            scheduleId: Long?,
+            plannedDate: LocalDate?,
+            plannedTime: java.time.LocalTime?,
+            status: IntakeStatus,
+            amount: Double,
+        ): Long {
+            val id =
+                stockDao.recordIntake(
+                    IntakeLogEntity(0, medicationId, scheduleId, plannedDate, plannedTime, status, amount, time.now()),
+                )
+            changes.notifyChanged()
+            return id
+        }
+    }
