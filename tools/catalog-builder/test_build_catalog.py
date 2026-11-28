@@ -74,5 +74,47 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(0, db.execute("SELECT COUNT(*) FROM CatalogProduct").fetchone()[0])
 
 
+class RplSourceTest(unittest.TestCase):
+    def setUp(self):
+        import rpl_source
+
+        self.rpl = rpl_source
+        self.products = {p["id"]: p for p in rpl_source.load_products(str(HERE / "fixtures/rpl_sample.xml"))}
+
+    def test_maps_fields_and_skips_deleted_packs(self):
+        p = self.products["900001"]
+        self.assertEqual(("Testoprofen", "Ibuprofenum", "200 mg", "Tabletki powlekane", "M01AE01", "OTC"),
+                         (p["name"], p["commonName"], p["strength"], p["form"], p["atc"], p["rxStatus"]))
+        self.assertTrue(p["isHuman"] and p["authorizationActive"])
+        self.assertEqual([{"ean": "05909990733828", "packSize": 20.0, "packUnit": "tabl.", "description": "20 tabl. w blistrze"}],
+                         p["packs"])
+
+    def test_multi_unit_pack_uses_first_with_capacity(self):
+        pack = self.products["900002"]["packs"][0]
+        self.assertEqual(25.0, pack["packSize"])
+        self.assertEqual("ml", pack["packUnit"])
+        self.assertEqual("10 amp.-strzyk. 2,5 ml + 1 igła", pack["description"])
+
+    def test_authorization_status(self):
+        self.assertTrue(self.products["900002"]["authorizationActive"])
+        self.assertFalse(self.products["900003"]["authorizationActive"])  # data ważności przed stanNaDzien
+        self.assertFalse(self.products["900004"]["authorizationActive"])
+        self.assertFalse(self.products["900005"]["isHuman"])
+
+    def test_build_from_rpl_keeps_only_active_human_products(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build_catalog.main(["--rpl-url", str(HERE / "fixtures/rpl_sample.xml"), "--out", tmp, "--version", "1", "--no-manifest"])
+            db = sqlite3.connect(Path(tmp) / "catalog-1.db")
+            self.assertEqual(["900001", "900002"], [r[0] for r in db.execute("SELECT id FROM CatalogProduct ORDER BY id")])
+            self.assertEqual(2, db.execute("SELECT COUNT(*) FROM CatalogPack").fetchone()[0])
+
+    def test_rejects_other_files(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False) as f:
+            f.write('<?xml version="1.0"?><produktyLecznicze xmlns="urn:inna-wersja"/>')
+        with self.assertRaises(self.rpl.RplFormatError):
+            self.rpl.load_products(f.name)
+        Path(f.name).unlink()
+
+
 if __name__ == "__main__":
     unittest.main()

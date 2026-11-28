@@ -6,15 +6,15 @@ Buduje `catalog.db` (SQLite) i `manifest.json` dla aplikacji. Wymaga tylko Pytho
 python3 test_build_catalog.py                                  # testy
 python3 build_catalog.py --input fixtures/sample_products.json --out build/
 python3 build_catalog.py --empty --out ../../app/src/main/assets/catalog --no-manifest   # baza w assets
-python3 build_catalog.py --rpl-url "$RPL_EXPORT_URL" --out build/ --base-url https://github.com/<owner>/<repo>/releases/download/catalog-latest
+python3 build_catalog.py --rpl-url https://rejestry.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml --out build/ --base-url https://github.com/<owner>/<repo>/releases/download/catalog-latest
 ```
 
 ## Źródło RPL
 
-TODO(human): ustalić aktualny adres i format eksportu Rejestru Produktów Leczniczych
-(wyszukiwarka publiczna: rejestrymedyczne.ezdrowie.gov.pl/rpl/search/public) oraz warunki ponownego
-wykorzystania danych. Parser trzeba dopisać w `rpl_source.py` (`load_products`). Do tego czasu workflow
-`catalog.yml` kończy się komunikatem i niczego nie publikuje, a aplikacja ma pusty katalog z assets.
+Pełny eksport XML Rejestru Produktów Leczniczych (Centrum e-Zdrowia), format v6.0.0:
+`https://rejestry.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml`
+(schemat: `.../6.0.0/xml-schema-definition.xsd`). `rpl_source.py` przyjmuje adres albo ścieżkę do pobranego pliku.
+Mapowanie pól opisuje D33 w `DECISIONS.md`; fikcyjny przykład formatu jest w `fixtures/rpl_sample.xml`.
 
 ## Format pośredni
 

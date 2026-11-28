@@ -6,7 +6,7 @@ przechodzi walidację Room przy createFromAsset i przy podmianie pliku w aplikac
 
 Przykłady:
   python3 build_catalog.py --input fixtures/sample_products.json --out build/
-  python3 build_catalog.py --rpl-url "$RPL_EXPORT_URL" --out build/ --base-url https://.../download/catalog-latest
+  python3 build_catalog.py --rpl-url https://rejestry.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml --out build/ --base-url https://.../download/catalog-latest
   python3 build_catalog.py --empty --out ../../app/src/main/assets/catalog/   # pusta baza do assets
 """
 import argparse
@@ -111,7 +111,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--input", type=Path, help="plik JSON w formacie pośrednim (README.md)")
-    src.add_argument("--rpl-url", help="adres eksportu RPL (TODO(human): parser w rpl_source.py)")
+    src.add_argument("--rpl-url", help="adres albo plik eksportu XML RPL v6.0.0 (rpl_source.py)")
     src.add_argument("--empty", action="store_true", help="pusta baza ze schematem (do assets aplikacji)")
     ap.add_argument("--out", type=Path, required=True, help="katalog wyjściowy")
     ap.add_argument("--schema", type=Path, default=DEFAULT_SCHEMA)

@@ -87,7 +87,7 @@ Dawki grupujemy po `effectiveTime` (z przesunięciem posiłkowym). ID powiadomie
 Odbywa się przy każdym alarmie od godziny pierwszej pory dnia (domyślnie Rano), a `nextTriggerTime` gwarantuje alarm o tej godzinie. Ostrzeżenie pojawia się najwyżej raz dziennie na lek (data zapisana w DataStore).
 
 ### D26. Uprawnienie REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-Specyfikacja każe linkować do `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, a ta akcja wymaga uprawnienia `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (nie było na liście w sekcji 5). Dodaliśmy je. Przycisk jest dostępny tylko na ekranie Niezawodność, pod wyjaśnieniem. TODO(human): przed publikacją potwierdzić, że zasady Google Play dopuszczają to uprawnienie dla aplikacji z przypomnieniami o lekach; jeśli nie, zamienić na `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (lista ustawień, bez uprawnienia).
+Specyfikacja każe linkować do `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, a ta akcja wymaga uprawnienia `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (nie było na liście w sekcji 5). Dodaliśmy je. Przycisk jest dostępny tylko na ekranie Niezawodność, pod wyjaśnieniem. Decyzja (28.11.2026): uprawnienie zostaje, bo aplikacja nie będzie publikowana w Google Play. Gdyby to się zmieniło, trzeba zamienić je na `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (lista ustawień, bez uprawnienia), bo Play dopuszcza je tylko w wąskich przypadkach.
 
 ### D27. Onboarding przy pierwszym uruchomieniu
 Trzy kroki: opis z zastrzeżeniem, zgody (powiadomienia, dokładne alarmy), godziny pór dnia. Można go pominąć; zgody da się nadać później na ekranie Niezawodność, do którego prowadzi baner na ekranie Dziś.
@@ -111,8 +111,8 @@ Mały: poniżej 200 × 110 dp (najbliższa pora i liczba dawek). Średni i duży
 
 ## 2026-11-28 · M5
 
-### D33. Eksport RPL: TODO(human)
-Specyfikacja nie określa adresu ani formatu eksportu RPL ani warunków ponownego wykorzystania danych, więc parser (`tools/catalog-builder/rpl_source.py`) nie został napisany. Builder działa na formacie pośrednim (README buildera) i jest przetestowany na fikcyjnych danych testowych. Workflow `catalog.yml` kończy się komunikatem, dopóki zmienna repozytorium `RPL_EXPORT_URL` nie jest ustawiona.
+### D33. Eksport RPL
+Decyzja (28.11.2026): źródłem jest pełny eksport XML Rejestru Produktów Leczniczych z Centrum e-Zdrowia, `https://rejestry.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml` (format v6.0.0, ok. 75 MB, ok. 23 tys. produktów). `rpl_source.py` czyta go strumieniowo i mapuje: `rodzajPreparatu="ludzki"` → produkt dla ludzi; `waznoscPozwolenia` „Pozwolenie zawieszone” albo data przed `stanNaDzien` → pozwolenie nieaktywne; `kodGTIN` → EAN; opakowania `skasowane="TAK"` są pomijane; wielkość opakowania to liczba × pojemność pierwszej jednostki opakowania (np. 10 × 2,5 ml = 25 ml), a jednostką jest jednostka pojemności; kategoria dostępności (OTC, Rp, …) to najczęstsza wśród opakowań. Inna wersja formatu (przestrzeń nazw) jest odrzucana, więc workflow się zatrzyma, a aplikacja zostanie przy starym katalogu. Na portalu nie znaleźliśmy osobnej licencji; rejestr jest jawną informacją publiczną, a aplikacja podaje źródło w Ustawieniach. Z eksportu z 28.11.2026 powstaje baza 10 MB: 18 115 produktów i 58 695 opakowań z poprawnym kodem (opakowania bez kodu GTIN są pomijane).
 
 ### D34. Pusty katalog w assets
 Aplikacja zawiera pustą bazę `assets/catalog/catalog.db` (sam schemat), bo bez ustalonych warunków licencji nie publikujemy danych z rejestru. Wyszukiwarka i skaner działają, ale do pierwszej synchronizacji nic nie znajdą; skan nieznanego kodu otwiera formularz ręczny z zapisanym EAN.
@@ -156,4 +156,4 @@ Jeden plik JSON (`schemaVersion` 1, `app` = `pl.drugplanner`) z lekami, porami d
 Aplikacja działa w trybie edge-to-edge (wymagany przy targetSdk 36). Ekrany Ustawień i Historii bez własnego paska aplikacji dostały `statusBarsPadding`, żeby treść nie wchodziła pod pasek stanu.
 
 ### D47. Polityka prywatności
-Szkic w `docs/PRIVACY_POLICY.md` opisuje faktyczne działanie aplikacji (dane tylko na urządzeniu, jedyny ruch sieciowy to pobieranie katalogu). Dane administratora, kontakt, adres publikacji i ostateczna treść prawna to TODO(human). Notatki do formularza Data Safety w Google Play są w tym samym pliku.
+Szkic w `docs/PRIVACY_POLICY.md` opisuje faktyczne działanie aplikacji (dane tylko na urządzeniu, jedyny ruch sieciowy to pobieranie katalogu). Administrator: „Planer leków” z adresem kontaktowym podanym przez właściciela (decyzja 28.11.2026). Tekst nie był sprawdzany przez prawnika. Notatki do formularza Data Safety w Google Play są w tym samym pliku.
