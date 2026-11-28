@@ -46,6 +46,11 @@ jobs:
           sha256sum "$apk" > "$apk.sha256"
           echo "APK=$apk" >> "$GITHUB_ENV"
           ./gradlew --stop  # zwalnia pamięć przed emulatorem
+      - name: Free disk space
+        # Obraz emulatora potrzebuje ok. 7,5 GB; runner ma czasem za mało wolnego miejsca.
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
       - name: Enable KVM
         if: env.APK != ''
         run: |
@@ -60,6 +65,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          disk-size: 4096M
           # Wersja po R8: instalacja, uruchomienie i brak awarii przez 15 s.
           script: ./scripts/smoke-test.sh "$APK"
       - name: Publish release
