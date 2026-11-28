@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Medication Planner</string>
+
+    <string name="nav_today">Today</string>
+    <string name="nav_medications">Medications</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="placeholder_today">Today\'s doses will appear here.</string>
+    <string name="placeholder_medications">Your medications and supplements will appear here.</string>
+    <string name="placeholder_history">Your intake history will appear here.</string>
+    <string name="placeholder_settings">Settings will appear here.</string>
+</resources>

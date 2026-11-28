@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Planer leków</string>
+
+    <string name="nav_today">Dziś</string>
+    <string name="nav_medications">Leki</string>
+    <string name="nav_history">Historia</string>
+    <string name="nav_settings">Ustawienia</string>
+
+    <string name="placeholder_today">Tu pojawią się dzisiejsze dawki.</string>
+    <string name="placeholder_medications">Tu pojawi się lista leków i suplementów.</string>
+    <string name="placeholder_history">Tu pojawi się historia przyjęć.</string>
+    <string name="placeholder_settings">Tu pojawią się ustawienia.</string>
+</resources>
