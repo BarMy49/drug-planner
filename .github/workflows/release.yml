@@ -2,6 +2,7 @@ name: Release
 
 # Tag vX.Y.Z: buduje podpisane APK (R8), sprawdza uruchomienie na emulatorze i publikuje GitHub Release.
 # Wymagane sekrety: RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD.
+# Bez sekretów workflow kończy się ostrzeżeniem i niczego nie publikuje (wydanie można wtedy dodać ręcznie).
 on:
   push:
     tags: ["v*"]
@@ -33,7 +34,10 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          [ -n "$RELEASE_KEYSTORE_BASE64" ] || { echo "::error::Brak sekretu RELEASE_KEYSTORE_BASE64"; exit 1; }
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::warning::Brak sekretu RELEASE_KEYSTORE_BASE64, APK nie zostanie zbudowane ani opublikowane."
+            exit 0
+          fi
           echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           RELEASE_STORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew assembleRelease
           rm "$RUNNER_TEMP/release.jks"
@@ -42,11 +46,13 @@ jobs:
           sha256sum "$apk" > "$apk.sha256"
           echo "APK=$apk" >> "$GITHUB_ENV"
       - name: Enable KVM
+        if: env.APK != ''
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Smoke test on emulator
+        if: env.APK != ''
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -56,8 +62,13 @@ jobs:
           # Wersja po R8: instalacja, uruchomienie i brak awarii przez 15 s.
           script: ./scripts/smoke-test.sh "$APK"
       - name: Publish release
+        if: env.APK != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --clobber
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --title "Planer leków ${GITHUB_REF_NAME#v}" \
             --notes-file docs/release-notes/${GITHUB_REF_NAME}.md --latest
