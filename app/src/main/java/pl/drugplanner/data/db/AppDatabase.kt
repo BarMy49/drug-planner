@@ -30,6 +30,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun stockDao(): StockDao
 
+    abstract fun backupDao(): BackupDao
+
     companion object {
         const val NAME = "app.db"
         const val VERSION = 1

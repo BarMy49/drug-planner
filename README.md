@@ -30,4 +30,4 @@ Decyzje odbiegające od specyfikacji: [DECISIONS.md](DECISIONS.md).
 - [x] M3: Przypomnienia
 - [x] M4: Widget
 - [x] M5: Katalog i skaner
-- [ ] M6: Historia, kopia, wykończenie
+- [x] M6: Historia, kopia, wykończenie

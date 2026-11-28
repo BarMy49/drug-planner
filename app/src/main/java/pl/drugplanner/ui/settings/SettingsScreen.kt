@@ -1,13 +1,17 @@
 package pl.drugplanner.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -29,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -37,12 +42,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.drugplanner.R
+import pl.drugplanner.backup.ImportMode
 import pl.drugplanner.data.catalog.CatalogSyncState
 import pl.drugplanner.domain.ReminderSettings
 import pl.drugplanner.domain.TimeSlot
 import pl.drugplanner.ui.common.TimePickerDialog
+import pl.drugplanner.ui.common.currentLocale
 import pl.drugplanner.ui.common.formatted
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun SettingsScreen(
@@ -53,9 +64,23 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val catalogInfo by viewModel.catalogInfo.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<TimeSlot?>(null) }
+    val backupState by viewModel.backupState.collectAsStateWithLifecycle()
+    val exportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) { uri ->
+            uri?.let(viewModel::exportBackup)
+        }
+    val importLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let(viewModel::previewBackup)
+        }
+    val backupFileName = stringResource(R.string.backup_file_name, LocalDate.now().toString())
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
@@ -148,6 +173,22 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        SectionHeader(R.string.backup_title)
+        Text(
+            stringResource(R.string.backup_description),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { exportLauncher.launch(backupFileName) },
+                enabled = backupState != SettingsViewModel.BackupState.Working,
+            ) { Text(stringResource(R.string.backup_export)) }
+            OutlinedButton(
+                onClick = { importLauncher.launch(BACKUP_OPEN_MIMES) },
+                enabled = backupState != SettingsViewModel.BackupState.Working,
+            ) { Text(stringResource(R.string.backup_import)) }
+        }
         SectionHeader(R.string.reliability_title)
         ListItem(
             headlineContent = { Text(stringResource(R.string.reliability_title)) },
@@ -163,10 +204,82 @@ fun SettingsScreen(
         )
     }
 
+    BackupDialogs(
+        state = backupState,
+        onImport = viewModel::importBackup,
+        onDismiss = viewModel::dismissBackup,
+    )
+
     editing?.let { slot ->
         SlotDialog(slot, onDismiss = { editing = null }) {
             viewModel.saveSlot(it)
             editing = null
+        }
+    }
+}
+
+private const val BACKUP_MIME = "application/json"
+
+// Część menedżerów plików podaje dla .json typ ogólny, więc dopuszczamy też te typy.
+private val BACKUP_OPEN_MIMES = arrayOf("application/json", "application/octet-stream", "text/plain")
+
+@Composable
+private fun BackupDialogs(
+    state: SettingsViewModel.BackupState,
+    onImport: (ImportMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    when (state) {
+        SettingsViewModel.BackupState.Idle, SettingsViewModel.BackupState.Working -> Unit
+        is SettingsViewModel.BackupState.Done ->
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+                text = { Text(stringResource(state.messageRes)) },
+            )
+        is SettingsViewModel.BackupState.Preview -> {
+            val p = state.preview
+            var confirmReplace by remember { mutableStateOf(false) }
+            val exported =
+                p.exportedAt
+                    .atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(currentLocale()))
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = {
+                    Text(
+                        stringResource(if (confirmReplace) R.string.backup_replace_confirm_title else R.string.backup_preview_title),
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (confirmReplace) {
+                            Text(stringResource(R.string.backup_replace_confirm_text))
+                        } else {
+                            Text(stringResource(R.string.backup_preview_exported, exported))
+                            Text(pluralStringResource(R.plurals.backup_medications, p.medications, p.medications))
+                            Text(pluralStringResource(R.plurals.backup_schedules, p.schedules, p.schedules))
+                            Text(pluralStringResource(R.plurals.backup_logs, p.intakeLogs, p.intakeLogs))
+                            Text(stringResource(R.string.backup_mode_hint), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                },
+                confirmButton = {
+                    if (confirmReplace) {
+                        TextButton(onClick = { onImport(ImportMode.REPLACE) }) { Text(stringResource(R.string.backup_replace_confirm)) }
+                    } else {
+                        TextButton(onClick = { confirmReplace = true }) { Text(stringResource(R.string.backup_mode_replace)) }
+                    }
+                },
+                dismissButton = {
+                    Row {
+                        TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                        if (!confirmReplace) {
+                            TextButton(onClick = { onImport(ImportMode.MERGE) }) { Text(stringResource(R.string.backup_mode_merge)) }
+                        }
+                    }
+                },
+            )
         }
     }
 }

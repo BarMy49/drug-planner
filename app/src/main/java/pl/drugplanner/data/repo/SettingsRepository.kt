@@ -21,6 +21,12 @@ import javax.inject.Singleton
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
+/**
+ * Stan zainstalowanego katalogu trzymamy osobno: plik katalogu nie trafia do kopii Androida,
+ * więc jego wersja też nie może zostać przywrócona na nowym urządzeniu (patrz res/xml/backup_rules.xml).
+ */
+private val Context.catalogStateStore: DataStore<Preferences> by preferencesDataStore(name = "catalog_state")
+
 data class AppSettings(
     val reminders: ReminderSettings = ReminderSettings(),
     /** Na ekranie blokady pokazuj wersję publiczną („Czas na leki”) bez nazw leków. */
@@ -36,6 +42,7 @@ class SettingsRepository
         @ApplicationContext context: Context,
     ) {
         private val store = context.settingsStore
+        private val catalogState = context.catalogStateStore
 
         val settings: Flow<AppSettings> =
             store.data.map { p ->
@@ -66,11 +73,11 @@ class SettingsRepository
         suspend fun setCatalogWifiOnly(value: Boolean) = store.edit { it[CATALOG_WIFI_ONLY] = value }
 
         /** Wersja zainstalowanego katalogu z manifestu (0 = wersja z assets). */
-        suspend fun catalogVersion(): Long = store.data.first()[CATALOG_VERSION] ?: 0L
+        suspend fun catalogVersion(): Long = catalogState.data.first()[CATALOG_VERSION] ?: 0L
 
-        val catalogVersionFlow: Flow<Long> = store.data.map { it[CATALOG_VERSION] ?: 0L }
+        val catalogVersionFlow: Flow<Long> = catalogState.data.map { it[CATALOG_VERSION] ?: 0L }
 
-        suspend fun setCatalogVersion(value: Long) = store.edit { it[CATALOG_VERSION] = value }
+        suspend fun setCatalogVersion(value: Long) = catalogState.edit { it[CATALOG_VERSION] = value }
 
         /** Chwila ostatniego przetworzenia alarmu (żeby nie powtarzać pokazanych przypomnień). */
         suspend fun lastProcessedAt(): Instant? = store.data.first()[LAST_PROCESSED]?.let(Instant::ofEpochMilli)

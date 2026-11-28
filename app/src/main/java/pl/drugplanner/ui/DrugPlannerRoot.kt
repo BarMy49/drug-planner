@@ -19,7 +19,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import pl.drugplanner.R
+import pl.drugplanner.ui.history.HistoryScreen
 import pl.drugplanner.ui.medications.AddMedicationScreen
 import pl.drugplanner.ui.medications.MedicationDetailScreen
 import pl.drugplanner.ui.medications.MedicationsScreen
@@ -104,7 +104,7 @@ private fun MainScaffold() {
                     onOpen = { navController.navigate(MedicationDetailRoute(it)) },
                 )
             }
-            composable<HistoryRoute> { PlaceholderScreen(R.string.placeholder_history) }
+            composable<HistoryRoute> { HistoryScreen() }
             composable<SettingsRoute> { SettingsScreen(onOpenReliability = { navController.navigate(ReliabilityRoute) }) }
             composable<ReliabilityRoute> { ReliabilityScreen(onBack = { navController.popBackStack() }) }
             composable<ScannerRoute> {

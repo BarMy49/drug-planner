@@ -5,7 +5,6 @@
     <string name="nav_medications">Leki</string>
     <string name="nav_history">Historia</string>
     <string name="nav_settings">Ustawienia</string>
-    <string name="placeholder_history">Tu pojawi się historia przyjęć.</string>
     <string name="slot_morning">Rano</string>
     <string name="slot_noon">Południe</string>
     <string name="slot_evening">Wieczór</string>
@@ -246,4 +245,55 @@
     <string name="settings_catalog_done">Katalog jest aktualny.</string>
     <string name="settings_catalog_wifi">Pobieraj tylko przez Wi-Fi</string>
     <string name="settings_catalog_source">Źródło danych: Rejestr Produktów Leczniczych (URPL). Pobierany jest tylko katalog, bez żadnych danych o Tobie.</string>
+    <string name="history_title">Historia przyjęć</string>
+    <string name="history_prev_month">Poprzedni miesiąc</string>
+    <string name="history_next_month">Następny miesiąc</string>
+    <string name="history_mark_all_taken">Wszystkie przyjęte</string>
+    <string name="history_mark_partial">Część pominięta</string>
+    <string name="history_mark_skipped">Wszystkie pominięte</string>
+    <string name="history_mark_missed">Nieprzyjęte</string>
+    <string name="history_mark_pending">Dzień w toku</string>
+    <string name="history_mark_none">Brak dawek</string>
+    <string name="history_day_cd">%1$s, %2$s</string>
+    <string name="history_empty_day">Brak dawek w tym dniu.</string>
+    <string name="history_future_day">Ten dzień jeszcze nie nadszedł.</string>
+    <string name="history_status_missed">Nieprzyjęta</string>
+    <string name="history_status_pending">Oczekuje</string>
+    <string name="history_removed_medication">Usunięty lek</string>
+    <string name="history_acted_at">o %1$s</string>
+    <string name="backup_title">Kopia zapasowa</string>
+    <string name="backup_description">Zapisz leki, harmonogramy i historię do pliku JSON albo wczytaj je z pliku. Plik nie jest szyfrowany, przechowuj go ostrożnie.</string>
+    <string name="backup_export">Eksportuj</string>
+    <string name="backup_import">Importuj</string>
+    <string name="backup_file_name">planer-lekow-%1$s.json</string>
+    <string name="backup_export_done">Kopia zapasowa została zapisana.</string>
+    <string name="backup_import_done">Dane zostały wczytane z pliku.</string>
+    <string name="backup_error_format">Ten plik nie jest kopią zapasową Planera leków albo jest uszkodzony.</string>
+    <string name="backup_error_io">Nie udało się odczytać ani zapisać pliku.</string>
+    <string name="backup_preview_title">Wczytać kopię zapasową?</string>
+    <string name="backup_preview_exported">Utworzona: %1$s</string>
+    <string name="backup_mode_hint">„Zastąp” usuwa obecne dane. „Dołącz” dodaje leki z pliku do obecnych.</string>
+    <string name="backup_mode_replace">Zastąp</string>
+    <string name="backup_mode_merge">Dołącz</string>
+    <string name="backup_replace_confirm_title">Zastąpić wszystkie dane?</string>
+    <string name="backup_replace_confirm_text">Obecne leki, harmonogramy i historia zostaną usunięte i zastąpione danymi z pliku. Tego nie można cofnąć.</string>
+    <string name="backup_replace_confirm">Zastąp dane</string>
+    <plurals name="backup_medications">
+        <item quantity="one">%d lek</item>
+        <item quantity="few">%d leki</item>
+        <item quantity="many">%d leków</item>
+        <item quantity="other">%d leku</item>
+    </plurals>
+    <plurals name="backup_schedules">
+        <item quantity="one">%d harmonogram</item>
+        <item quantity="few">%d harmonogramy</item>
+        <item quantity="many">%d harmonogramów</item>
+        <item quantity="other">%d harmonogramu</item>
+    </plurals>
+    <plurals name="backup_logs">
+        <item quantity="one">%d wpis historii</item>
+        <item quantity="few">%d wpisy historii</item>
+        <item quantity="many">%d wpisów historii</item>
+        <item quantity="other">%d wpisu historii</item>
+    </plurals>
 </resources>
