@@ -109,17 +109,20 @@ class DoseCalculator(
     }
 
     /**
-     * Dawki, o których trzeba teraz przypomnieć: któryś z [reminderTimes] wypadł w przedziale
-     * (now - lookback, now]. [lookback] pokrywa opóźnienie alarmu w trybie Doze lub oknie setWindow.
+     * Dawki, o których trzeba teraz przypomnieć: któryś z [reminderTimes] wypadł w przedziale (from, now].
+     * [from] to chwila poprzedniego przetworzenia alarmu, ograniczona do [maxLookback] wstecz, co pokrywa
+     * opóźnienie alarmu w trybie Doze lub oknie setWindow i nie powtarza przypomnień już pokazanych.
      */
     fun dosesToNotify(
         now: Instant,
         input: Input,
         zone: ZoneId,
-        lookback: Duration = Duration.ofMinutes(15),
+        lastProcessed: Instant? = null,
+        maxLookback: Duration = DEFAULT_LOOKBACK,
     ): List<Dose> {
+        val earliest = now.minus(maxLookback)
+        val from = if (lastProcessed != null && lastProcessed.isAfter(earliest) && !lastProcessed.isAfter(now)) lastProcessed else earliest
         val today = now.atZone(zone).toLocalDate()
-        val from = now.minus(lookback)
         return listOf(today.minusDays(1), today, today.plusDays(1))
             .flatMap { dosesFor(it, input, now, zone) }
             .filter { dose -> reminderTimes(dose).any { it.isAfter(from) && !it.isAfter(now) } }
@@ -127,6 +130,7 @@ class DoseCalculator(
 
     companion object {
         val DUE_WINDOW: Duration = Duration.ofMinutes(60)
+        val DEFAULT_LOOKBACK: Duration = Duration.ofMinutes(15)
 
         fun plannedTimeOf(
             schedule: Schedule,

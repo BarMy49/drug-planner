@@ -71,3 +71,26 @@ Dawki z pór dnia są grupowane po porze („Rano · 08:00”), a dawki o konkre
 
 ### D21. Hilt EntryPoint
 `AppEntryPoint` daje dostęp do repozytoriów poza klasami wstrzykiwanymi przez Hilt. Wykorzystają go widget, receivery (M3, M4) i test akceptacyjny M2, który działa na prawdziwej bazie aplikacji w emulatorze.
+
+## 2026-11-28 · M3
+
+### D22. Bez powtórek po niezwiązanym alarmie
+`DoseCalculator.dosesToNotify` przyjmuje chwilę ostatniego przetworzenia (`lastProcessed`, zapisywaną w DataStore) i pokazuje tylko przypomnienia z przedziału (lastProcessed, now], najwyżej 15 minut wstecz. Dzięki temu alarm drzemki innego leku nie powtarza przypomnienia, które przed chwilą się pojawiło, a alarm spóźniony przez Doze lub okno setWindow nadal je pokaże. Zegar cofnięty ręcznie (lastProcessed w przyszłości) daje okno 15 minut.
+
+### D23. Powiadomienia czyszczone po zmianie danych
+Gdy dawka zostanie potwierdzona w aplikacji lub na widgecie, `ReminderEngine.onDataChanged` usuwa powiadomienia, w których nie została już żadna otwarta dawka. Klucze dawek są zapisane w extras powiadomienia.
+
+### D24. Jeden punkt czasowy = lokalna data i godzina przyjęcia
+Dawki grupujemy po `effectiveTime` (z przesunięciem posiłkowym). ID powiadomienia to liczba minut od epoki dla tej lokalnej daty i godziny, z tagiem `doses`; ostrzeżenia o zapasie mają tag `stock` i ID leku.
+
+### D25. Sprawdzenie zapasu
+Odbywa się przy każdym alarmie od godziny pierwszej pory dnia (domyślnie Rano), a `nextTriggerTime` gwarantuje alarm o tej godzinie. Ostrzeżenie pojawia się najwyżej raz dziennie na lek (data zapisana w DataStore).
+
+### D26. Uprawnienie REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+Specyfikacja każe linkować do `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, a ta akcja wymaga uprawnienia `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (nie było na liście w sekcji 5). Dodaliśmy je. Przycisk jest dostępny tylko na ekranie Niezawodność, pod wyjaśnieniem. TODO(human): przed publikacją potwierdzić, że zasady Google Play dopuszczają to uprawnienie dla aplikacji z przypomnieniami o lekach; jeśli nie, zamienić na `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (lista ustawień, bez uprawnienia).
+
+### D27. Onboarding przy pierwszym uruchomieniu
+Trzy kroki: opis z zastrzeżeniem, zgody (powiadomienia, dokładne alarmy), godziny pór dnia. Można go pominąć; zgody da się nadać później na ekranie Niezawodność, do którego prowadzi baner na ekranie Dziś.
+
+### D28. Weryfikacja kryteriów M3
+Automatycznie (emulator w CI): powiadomienie o należnej dawce i akcja „Wziąłem” obsłużona przez receiver zmniejsza zapas i usuwa powiadomienie. Doze, restart i działanie przy zamkniętej aplikacji na prawdziwym telefonie są opisane w `docs/MANUAL_TESTS.md`; nie da się ich wiarygodnie sprawdzić w CI.

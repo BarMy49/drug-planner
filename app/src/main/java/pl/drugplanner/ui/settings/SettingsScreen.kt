@@ -3,19 +3,24 @@ package pl.drugplanner.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,20 +30,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.drugplanner.R
+import pl.drugplanner.domain.ReminderSettings
 import pl.drugplanner.domain.TimeSlot
 import pl.drugplanner.ui.common.TimePickerDialog
 import pl.drugplanner.ui.common.formatted
 import java.time.LocalTime
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onOpenReliability: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val slots by viewModel.slots.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<TimeSlot?>(null) }
 
     Column(
@@ -70,6 +81,27 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             Icon(Icons.Outlined.Add, contentDescription = null)
             Text(stringResource(R.string.settings_slot_add))
         }
+        settings?.let { current ->
+            ReminderSettingsSection(current.reminders, viewModel::setReminders)
+            SectionHeader(R.string.settings_privacy_title)
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_hide_names)) },
+                supportingContent = { Text(stringResource(R.string.settings_hide_names_description)) },
+                trailingContent = { Switch(checked = current.hideNamesOnLockScreen, onCheckedChange = null) },
+                modifier =
+                    Modifier.toggleable(
+                        value = current.hideNamesOnLockScreen,
+                        role = Role.Switch,
+                        onValueChange = viewModel::setHideNames,
+                    ),
+            )
+        }
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.reliability_title)) },
+            supportingContent = { Text(stringResource(R.string.settings_reliability_description)) },
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenReliability),
+        )
+        SectionHeader(R.string.settings_about_title)
         Text(
             stringResource(R.string.settings_disclaimer),
             style = MaterialTheme.typography.bodySmall,
@@ -82,6 +114,50 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
         SlotDialog(slot, onDismiss = { editing = null }) {
             viewModel.saveSlot(it)
             editing = null
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(res: Int) {
+    Text(
+        stringResource(res),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp).semantics { heading() },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReminderSettingsSection(
+    value: ReminderSettings,
+    onChange: (ReminderSettings) -> Unit,
+) {
+    SectionHeader(R.string.settings_repeat_title)
+    Text(
+        stringResource(R.string.settings_repeat_hint),
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+    Text(stringResource(R.string.settings_repeat_interval), modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(5, 10, 15, 30, 60).forEach { minutes ->
+            FilterChip(
+                selected = value.repeatIntervalMinutes == minutes,
+                onClick = { onChange(value.copy(repeatIntervalMinutes = minutes)) },
+                label = { Text(stringResource(R.string.settings_minutes, minutes)) },
+            )
+        }
+    }
+    Text(stringResource(R.string.settings_repeat_count), modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+    FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        (0..5).forEach { count ->
+            FilterChip(
+                selected = value.maxRepeats == count,
+                onClick = { onChange(value.copy(maxRepeats = count)) },
+                label = { Text(if (count == 0) stringResource(R.string.settings_repeat_none) else count.toString()) },
+            )
         }
     }
 }

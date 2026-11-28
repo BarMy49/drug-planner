@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -25,14 +27,28 @@ import pl.drugplanner.ui.navigation.AddMedicationRoute
 import pl.drugplanner.ui.navigation.HistoryRoute
 import pl.drugplanner.ui.navigation.MedicationDetailRoute
 import pl.drugplanner.ui.navigation.MedicationsRoute
+import pl.drugplanner.ui.navigation.ReliabilityRoute
 import pl.drugplanner.ui.navigation.SettingsRoute
 import pl.drugplanner.ui.navigation.TodayRoute
 import pl.drugplanner.ui.navigation.TopLevelDestination
+import pl.drugplanner.ui.onboarding.OnboardingScreen
+import pl.drugplanner.ui.reliability.ReliabilityScreen
 import pl.drugplanner.ui.settings.SettingsScreen
+import pl.drugplanner.ui.settings.SettingsViewModel
 import pl.drugplanner.ui.today.TodayScreen
 
 @Composable
-fun DrugPlannerRoot() {
+fun DrugPlannerRoot(settingsViewModel: SettingsViewModel = hiltViewModel()) {
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    when (settings?.onboardingDone) {
+        null -> Unit // Wczytywanie ustawień (ułamek sekundy).
+        false -> OnboardingScreen(onDone = settingsViewModel::finishOnboarding)
+        true -> MainScaffold()
+    }
+}
+
+@Composable
+private fun MainScaffold() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -73,7 +89,12 @@ fun DrugPlannerRoot() {
             startDestination = TodayRoute,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable<TodayRoute> { TodayScreen(onOpenMedication = { navController.navigate(MedicationDetailRoute(it)) }) }
+            composable<TodayRoute> {
+                TodayScreen(
+                    onOpenMedication = { navController.navigate(MedicationDetailRoute(it)) },
+                    onOpenReliability = { navController.navigate(ReliabilityRoute) },
+                )
+            }
             composable<MedicationsRoute> {
                 MedicationsScreen(
                     onAdd = { navController.navigate(AddMedicationRoute) },
@@ -81,7 +102,8 @@ fun DrugPlannerRoot() {
                 )
             }
             composable<HistoryRoute> { PlaceholderScreen(R.string.placeholder_history) }
-            composable<SettingsRoute> { SettingsScreen() }
+            composable<SettingsRoute> { SettingsScreen(onOpenReliability = { navController.navigate(ReliabilityRoute) }) }
+            composable<ReliabilityRoute> { ReliabilityScreen(onBack = { navController.popBackStack() }) }
             composable<AddMedicationRoute> {
                 AddMedicationScreen(
                     onClose = { navController.popBackStack() },
