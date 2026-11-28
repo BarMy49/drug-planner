@@ -14,9 +14,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import pl.drugplanner.di.AppEntryPoint
 import pl.drugplanner.domain.Medication
@@ -35,8 +35,7 @@ class TodayAcceptanceTest {
     private val meds = entryPoint.medicationRepository()
     private var medId = 0L
 
-    @Before
-    fun seed() =
+    private fun seed() =
         runBlocking {
             meds.observeAll().first().forEach { meds.delete(it.id) }
             val slots = entryPoint.scheduleRepository().getSlots()
@@ -60,8 +59,10 @@ class TodayAcceptanceTest {
                 )
         }
 
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(OnboardingDoneRule { seed() }).around(composeRule)
 
     private fun str(id: Int) = composeRule.activity.getString(id)
 

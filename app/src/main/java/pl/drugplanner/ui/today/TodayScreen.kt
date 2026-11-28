@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,18 +53,21 @@ import pl.drugplanner.domain.Medication
 import pl.drugplanner.ui.common.formatAmount
 import pl.drugplanner.ui.common.formatted
 import pl.drugplanner.ui.common.mealNote
+import pl.drugplanner.ui.reliability.rememberReliability
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
 fun TodayScreen(
     onOpenMedication: (Long) -> Unit,
+    onOpenReliability: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     var showAsNeeded by rememberSaveable { mutableStateOf(false) }
+    val reliability = rememberReliability()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -100,6 +104,8 @@ fun TodayScreen(
             onUndo = viewModel::undo,
             onOpenMedication = onOpenMedication,
             contentPadding = padding,
+            showPermissionBanner = reliability.hasProblem,
+            onOpenReliability = onOpenReliability,
         )
     }
 
@@ -123,6 +129,8 @@ fun TodayContent(
     onUndo: (Long) -> Unit,
     onOpenMedication: (Long) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    showPermissionBanner: Boolean = false,
+    onOpenReliability: () -> Unit = {},
 ) {
     val dateText = state.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL))
     LazyColumn(
@@ -136,6 +144,9 @@ fun TodayContent(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() },
             )
+        }
+        if (showPermissionBanner) {
+            item { PermissionBanner(onOpenReliability) }
         }
         if (state.lowStock.isNotEmpty()) {
             item { LowStockBanner(state.lowStock, onOpenMedication) }
@@ -175,6 +186,26 @@ fun TodayContent(
             items(state.asNeededToday, key = { "a-${it.log.id}" }) { entry ->
                 AsNeededCard(entry, onUndo = { onUndo(entry.log.id) })
             }
+        }
+    }
+}
+
+@Composable
+private fun PermissionBanner(onOpen: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.NotificationsOff, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.today_permission_banner),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onOpen) { Text(stringResource(R.string.action_fix)) }
         }
     }
 }

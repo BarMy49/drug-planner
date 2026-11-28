@@ -8,13 +8,16 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
 /** M0: aplikacja uruchamia się z dolną nawigacją, a przełączanie zakładek działa. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
+    private val composeRule = createAndroidComposeRule<MainActivity>()
+
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(OnboardingDoneRule()).around(composeRule)
 
     private fun str(id: Int) = composeRule.activity.getString(id)
 

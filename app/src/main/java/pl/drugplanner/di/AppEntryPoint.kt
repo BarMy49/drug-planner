@@ -8,7 +8,9 @@ import dagger.hilt.components.SingletonComponent
 import pl.drugplanner.data.repo.IntakeRepository
 import pl.drugplanner.data.repo.MedicationRepository
 import pl.drugplanner.data.repo.ScheduleRepository
+import pl.drugplanner.data.repo.SettingsRepository
 import pl.drugplanner.data.repo.TimeProvider
+import pl.drugplanner.reminders.ReminderEngine
 
 /** Dostęp do zależności tam, gdzie Hilt nie wstrzykuje (widget Glance, receivery, testy). */
 @EntryPoint
@@ -21,6 +23,10 @@ interface AppEntryPoint {
     fun intakeRepository(): IntakeRepository
 
     fun timeProvider(): TimeProvider
+
+    fun settingsRepository(): SettingsRepository
+
+    fun reminderEngine(): ReminderEngine
 
     companion object {
         fun get(context: Context): AppEntryPoint =

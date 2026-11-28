@@ -34,3 +34,5 @@ enum class TopLevelDestination(
 @Serializable data class MedicationDetailRoute(
     val id: Long,
 )
+
+@Serializable data object ReliabilityRoute

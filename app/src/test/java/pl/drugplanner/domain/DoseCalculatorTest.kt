@@ -220,6 +220,23 @@ class DoseCalculatorTest {
             assertTrue(calc.dosesToNotify(at(day, 7, 59), inp, WARSAW).isEmpty())
             assertTrue(calc.dosesToNotify(at(day, 9, 1), inp, WARSAW).isEmpty()) // po ostatnim przypomnieniu
         }
+
+        @Test
+        fun `already processed reminders are not repeated by an unrelated alarm`() {
+            val inp = input(schedules = listOf(s))
+            // Alarm o 08:00 pokazał dawkę; inny alarm o 08:05 (np. drzemka innego leku) nie powtarza go.
+            assertTrue(calc.dosesToNotify(at(day, 8, 5), inp, WARSAW, lastProcessed = at(day, 8)).isEmpty())
+            // Ponowne przypomnienie o 08:15 przychodzi normalnie.
+            assertEquals(1, calc.dosesToNotify(at(day, 8, 15), inp, WARSAW, lastProcessed = at(day, 8, 5)).size)
+        }
+
+        @Test
+        fun `stale or future lastProcessed falls back to lookback`() {
+            val inp = input(schedules = listOf(s))
+            assertEquals(1, calc.dosesToNotify(at(day, 8, 5), inp, WARSAW, lastProcessed = at(day, 3)).size)
+            // Zegar cofnięty ręcznie: lastProcessed w przyszłości.
+            assertEquals(1, calc.dosesToNotify(at(day, 8, 5), inp, WARSAW, lastProcessed = at(day, 12)).size)
+        }
     }
 
     @Nested
