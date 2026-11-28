@@ -36,14 +36,43 @@ class IntakeRepository
 
         suspend fun markSkipped(dose: Dose): Long = record(dose, IntakeStatus.SKIPPED)
 
+        /** Wersja dla powiadomień i widgetu, które znają tylko klucz dawki. */
         suspend fun markTaken(
             scheduleId: Long,
             plannedDate: LocalDate,
-        ): Long? {
+        ): Long? = recordByKey(scheduleId, plannedDate, IntakeStatus.TAKEN)
+
+        suspend fun markSkipped(
+            scheduleId: Long,
+            plannedDate: LocalDate,
+        ): Long? = recordByKey(scheduleId, plannedDate, IntakeStatus.SKIPPED)
+
+        suspend fun snooze(
+            scheduleId: Long,
+            plannedDate: LocalDate,
+            duration: Duration = Duration.ofMinutes(15),
+        ) {
+            val (schedule, plannedTime) = resolve(scheduleId) ?: return
+            snoozeDao.put(SnoozeEntity(schedule.id, plannedDate, plannedTime, time.now().plus(duration)))
+            changes.notifyChanged()
+        }
+
+        suspend fun deleteSnoozesBefore(date: LocalDate) = snoozeDao.deleteOlderThan(date)
+
+        private suspend fun resolve(scheduleId: Long): Pair<pl.drugplanner.domain.Schedule, java.time.LocalTime>? {
             val schedule = scheduleDao.get(scheduleId)?.toDomain() ?: return null
             val slot = schedule.slotId?.let { id -> slotDao.getAll().firstOrNull { it.id == id }?.toDomain() }
             val plannedTime = DoseCalculator.plannedTimeOf(schedule, slot) ?: return null
-            return insert(schedule.medicationId, scheduleId, plannedDate, plannedTime, IntakeStatus.TAKEN, schedule.doseAmount)
+            return schedule to plannedTime
+        }
+
+        private suspend fun recordByKey(
+            scheduleId: Long,
+            plannedDate: LocalDate,
+            status: IntakeStatus,
+        ): Long? {
+            val (schedule, plannedTime) = resolve(scheduleId) ?: return null
+            return insert(schedule.medicationId, scheduleId, plannedDate, plannedTime, status, schedule.doseAmount)
         }
 
         /** Dawka doraźna: bez harmonogramu i planowanej godziny. */

@@ -57,3 +57,103 @@ Usunięcie leku usuwa kaskadowo harmonogramy, historię, ruchy i drzemki (ekran 
 
 ### D17. Domyślne pory dnia z zasobów
 Wstawiane przy tworzeniu bazy (`DefaultSlotsCallback`) z etykietami z `strings.xml`, więc w angielskiej wersji systemu nazwy będą angielskie. Później użytkownik może je edytować.
+
+## 2026-11-28 · M2
+
+### D18. Kreator bez kroku „źródło” do czasu M5
+Kreator z sekcji 8 zaczyna się od wyboru: katalog, skan albo ręcznie. Katalog i skaner powstają w M5, więc w M2 kreator ma trzy kroki (dane leku → harmonogramy → zapas). Krok wyboru źródła zostanie dodany w M5.
+
+### D19. Harmonogram doraźny w kreatorze
+Harmonogram AS_NEEDED nie tworzy dawek ani przypomnień. Służy jako domyślna ilość w oknie „Dawka doraźna” na ekranie Dziś. Dawkę doraźną można też zapisać dla leku bez takiego harmonogramu (domyślnie 1).
+
+### D20. Grupowanie na ekranie Dziś
+Dawki z pór dnia są grupowane po porze („Rano · 08:00”), a dawki o konkretnej godzinie tworzą grupę z samą godziną. Grupy są ułożone według najwcześniejszego czasu przyjęcia. Gdy przesunięcie posiłkowe zmienia godzinę, karta pokazuje godzinę przyjęcia.
+
+### D21. Hilt EntryPoint
+`AppEntryPoint` daje dostęp do repozytoriów poza klasami wstrzykiwanymi przez Hilt. Wykorzystają go widget, receivery (M3, M4) i test akceptacyjny M2, który działa na prawdziwej bazie aplikacji w emulatorze.
+
+## 2026-11-28 · M3
+
+### D22. Bez powtórek po niezwiązanym alarmie
+`DoseCalculator.dosesToNotify` przyjmuje chwilę ostatniego przetworzenia (`lastProcessed`, zapisywaną w DataStore) i pokazuje tylko przypomnienia z przedziału (lastProcessed, now], najwyżej 15 minut wstecz. Dzięki temu alarm drzemki innego leku nie powtarza przypomnienia, które przed chwilą się pojawiło, a alarm spóźniony przez Doze lub okno setWindow nadal je pokaże. Zegar cofnięty ręcznie (lastProcessed w przyszłości) daje okno 15 minut.
+
+### D23. Powiadomienia czyszczone po zmianie danych
+Gdy dawka zostanie potwierdzona w aplikacji lub na widgecie, `ReminderEngine.onDataChanged` usuwa powiadomienia, w których nie została już żadna otwarta dawka. Klucze dawek są zapisane w extras powiadomienia.
+
+### D24. Jeden punkt czasowy = lokalna data i godzina przyjęcia
+Dawki grupujemy po `effectiveTime` (z przesunięciem posiłkowym). ID powiadomienia to liczba minut od epoki dla tej lokalnej daty i godziny, z tagiem `doses`; ostrzeżenia o zapasie mają tag `stock` i ID leku.
+
+### D25. Sprawdzenie zapasu
+Odbywa się przy każdym alarmie od godziny pierwszej pory dnia (domyślnie Rano), a `nextTriggerTime` gwarantuje alarm o tej godzinie. Ostrzeżenie pojawia się najwyżej raz dziennie na lek (data zapisana w DataStore).
+
+### D26. Uprawnienie REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+Specyfikacja każe linkować do `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, a ta akcja wymaga uprawnienia `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (nie było na liście w sekcji 5). Dodaliśmy je. Przycisk jest dostępny tylko na ekranie Niezawodność, pod wyjaśnieniem. TODO(human): przed publikacją potwierdzić, że zasady Google Play dopuszczają to uprawnienie dla aplikacji z przypomnieniami o lekach; jeśli nie, zamienić na `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` (lista ustawień, bez uprawnienia).
+
+### D27. Onboarding przy pierwszym uruchomieniu
+Trzy kroki: opis z zastrzeżeniem, zgody (powiadomienia, dokładne alarmy), godziny pór dnia. Można go pominąć; zgody da się nadać później na ekranie Niezawodność, do którego prowadzi baner na ekranie Dziś.
+
+### D28. Weryfikacja kryteriów M3
+Automatycznie (emulator w CI): powiadomienie o należnej dawce i akcja „Wziąłem” obsłużona przez receiver zmniejsza zapas i usuwa powiadomienie. Doze, restart i działanie przy zamkniętej aplikacji na prawdziwym telefonie są opisane w `docs/MANUAL_TESTS.md`; nie da się ich wiarygodnie sprawdzić w CI.
+
+## 2026-11-28 · M4
+
+### D29. Dane widgetu jako przepływ
+Widget obserwuje te same dane co ekran Dziś (`IntakeRepository.observeInput`) i zegar co minutę, dopóki trwa sesja Glance. Dzięki temu `updateAll()` przy aktywnej sesji nie pokaże starych danych, a o północy przepływ przełącza się na nowy dzień. Poza sesją `updateAll()` uruchamia `provideGlance` od nowa. `updatePeriodMillis = 0`.
+
+### D30. Logika widgetu poza Glance
+`WidgetModel` (czysty Kotlin) wylicza grupy pozostałych dawek, stan „wszystko wzięte” i pierwszą jutrzejszą godzinę; jest testowany jednostkowo. Odłożone (SNOOZED) dawki zostają na widgecie, bo nadal trzeba je dziś przyjąć.
+
+### D31. Rozmiary widgetu
+Mały: poniżej 200 × 110 dp (najbliższa pora i liczba dawek). Średni i duży: lista z przyciskiem ✓ (48 dp). Kolory z `GlanceTheme`, który na Androidzie 12+ używa dynamicznych kolorów i trybu ciemnego.
+
+### D32. Odświeżanie przez DataRefreshListener
+`WidgetRefresher` jest dodany do zbioru `DataRefreshListener`, który `ReminderEngine` wywołuje po każdej zmianie danych, po alarmie (także o północy) i po zdarzeniach systemowych (zmiana czasu i strefy).
+
+## 2026-11-28 · M5
+
+### D33. Eksport RPL: TODO(human)
+Specyfikacja nie określa adresu ani formatu eksportu RPL ani warunków ponownego wykorzystania danych, więc parser (`tools/catalog-builder/rpl_source.py`) nie został napisany. Builder działa na formacie pośrednim (README buildera) i jest przetestowany na fikcyjnych danych testowych. Workflow `catalog.yml` kończy się komunikatem, dopóki zmienna repozytorium `RPL_EXPORT_URL` nie jest ustawiona.
+
+### D34. Pusty katalog w assets
+Aplikacja zawiera pustą bazę `assets/catalog/catalog.db` (sam schemat), bo bez ustalonych warunków licencji nie publikujemy danych z rejestru. Wyszukiwarka i skaner działają, ale do pierwszej synchronizacji nic nie znajdą; skan nieznanego kodu otwiera formularz ręczny z zapisanym EAN.
+
+### D35. Builder w Pythonie, schemat z eksportu Room
+Builder (Python, tylko biblioteka standardowa) tworzy tabele z pliku `app/schemas/...CatalogDatabase/1.json`, razem z `room_master_table` i `PRAGMA user_version`, więc plik przechodzi walidację Room przy `createFromAsset` i po podmianie. Normalizacja tekstu i EAN jest zaimplementowana dwa razy (Python i Kotlin) i sprawdzana tymi samymi wektorami (`test_vectors.json`). Oprócz 14-cyfrowych kodów z zerem normalizacja przyjmuje UPC-A (12 cyfr) i odrzuca kody z błędną sumą kontrolną.
+
+### D36. Hosting katalogu
+GitHub Releases tego repozytorium, stały tag `catalog-latest`. Manifest: `https://github.com/BarMy49/drug-planner/releases/download/catalog-latest/manifest.json` (`BuildConfig.CATALOG_MANIFEST_URL`). Plik bazy ma w nazwie wersję, a manifest jest wysyłany jako ostatni. Manifest ma dodatkowe pole `schemaVersion`; aplikacja ignoruje katalog o innym schemacie lub kraju.
+
+### D37. Podmiana katalogu
+Plik jest pobierany do `noBackupFilesDir` (ten sam system plików co baza), sprawdzany (rozmiar, sha256, `user_version`, `PRAGMA integrity_check`), a potem `CatalogStore` zamyka bazę i podmienia plik jednym `ATOMIC_MOVE`. Każdy błąd usuwa plik tymczasowy i zostawia poprzedni katalog. Wersja zainstalowanego katalogu jest w osobnym DataStore `catalog_state` (0 = wersja z assets), który nie trafia do kopii Androida (D45).
+
+### D38. Synchronizacja
+`CatalogSyncWorker` co 7 dni, domyślnie tylko sieć bez limitu (`UNMETERED`, ustawienie „tylko Wi-Fi”). „Synchronizuj teraz” to jawne żądanie użytkownika, więc wystarcza dowolna sieć. Błąd: ponowienie z wykładniczym opóźnieniem (do 3 prób). WorkManager jest inicjalizowany przez aplikację z `HiltWorkerFactory`. Pobieranie nie wysyła identyfikatorów (stały User-Agent, bez ciasteczek i cache).
+
+### D39. Postać leku z opisu w rejestrze
+Skan i wybór z katalogu ustawiają postać na podstawie słów kluczowych w opisie (np. „tabletki” → TABLET, „syrop/roztwór/zawiesina” → LIQUID, „do wstrzykiwań” → INJECTION). Nieznany opis daje OTHER; użytkownik może to zmienić w formularzu. Wielkość opakowania staje się zapasem początkowym, a jednostka opakowania jednostką leku.
+
+### D40. Skaner
+`LifecycleCameraController` z własnym analizatorem ML Kit (bez dodatkowej biblioteki `camera-mlkit-vision`), formaty EAN-13 i EAN-8, pierwszy poprawny kod kończy skan. Wynik wraca do poprzedniego ekranu przez `SavedStateHandle`. Aparat jest opcjonalny (`uses-feature required=false`).
+
+### D41. Kreator: krok „Skąd dodać”
+Kreator ma teraz cztery kroki: źródło (wyszukiwarka z podpowiedziami od 2 znaków, skan, ręcznie) → dane → harmonogramy → zapas. Uzupełnia D18.
+
+## M6: Historia, kopia zapasowa, wykończenie
+
+### D42. Historia liczona z dziennika i bieżących harmonogramów
+Przyszłe dawki nie są zapisywane (D-M1), więc historia dnia to dawki wyliczone przez `DoseCalculator` z bieżących harmonogramów plus wpisy z dziennika. Dawka z przeszłości bez wpisu jest „nieprzyjęta” (status OVERDUE po oknie 60 min). Wpisy, które nie pasują do żadnej bieżącej dawki (doraźne, z usuniętego lub zmienionego harmonogramu, z zarchiwizowanego lub usuniętego leku), są pokazywane osobno i nie wpływają na znacznik dnia. Skutek: edycja harmonogramu z datą początku w przeszłości zmienia też przeszłe znaczniki „nieprzyjęte”. Wpisy przyjęte i pominięte nigdy nie znikają. Jeśli to przeszkadza, trzeba będzie wersjonować harmonogramy (zamykać stary `endDate` przy edycji), co zostawiamy na później.
+
+### D43. Znaczniki dni
+Priorytet: nieprzyjęta > dzień w toku > wszystkie przyjęte > wszystkie pominięte > część pominięta. Dni bez zaplanowanych dawek i dni przyszłe nie mają znacznika. Każdy stan ma inny kształt (●, ◐, ○, ✕), nie tylko kolor, a komórka ma opis dla TalkBack („data, stan”). Tydzień zaczyna się w poniedziałek. Nie można przejść do miesięcy po bieżącym.
+
+### D44. Format kopii zapasowej
+Jeden plik JSON (`schemaVersion` 1, `app` = `pl.drugplanner`) z lekami, porami dnia, harmonogramami, dziennikiem i ruchami zapasu. Bez ustawień, drzemek i katalogu. Plik nie jest szyfrowany; ostrzega o tym opis w Ustawieniach. Import najpierw sprawdza cały plik (odwołania, daty, godziny), potem pokazuje podgląd, a zapis odbywa się w jednej transakcji. „Zastąp” wymaga drugiego potwierdzenia i zachowuje oryginalne identyfikatory. „Dołącz” dodaje leki jako nowe (nowe identyfikatory) i łączy pory dnia o tej samej nazwie i godzinie, więc dwukrotne dołączenie tego samego pliku zdubluje leki. Pliki z nowszym `schemaVersion` są odrzucane, nieznane pola ignorowane.
+
+### D45. Automatyczna kopia Androida
+`allowBackup=true` z regułami `include`: tylko `app.db` (z `-wal`/`-shm`) i `datastore/settings.preferences_pb`. Katalog leków (`catalog.db`) i jego wersja (`catalog_state`) są wyłączone, bo na nowym urządzeniu katalog pobierze się ponownie; dlatego wersja katalogu została przeniesiona do osobnego DataStore. Stan alarmów nie jest kopiowany; po przywróceniu silnik przypomnień planuje alarm od nowa przy pierwszym uruchomieniu.
+
+### D46. Odstęp od paska stanu
+Aplikacja działa w trybie edge-to-edge (wymagany przy targetSdk 36). Ekrany Ustawień i Historii bez własnego paska aplikacji dostały `statusBarsPadding`, żeby treść nie wchodziła pod pasek stanu.
+
+### D47. Polityka prywatności
+Szkic w `docs/PRIVACY_POLICY.md` opisuje faktyczne działanie aplikacji (dane tylko na urządzeniu, jedyny ruch sieciowy to pobieranie katalogu). Dane administratora, kontakt, adres publikacji i ostateczna treść prawna to TODO(human). Notatki do formularza Data Safety w Google Play są w tym samym pliku.
