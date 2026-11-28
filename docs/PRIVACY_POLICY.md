@@ -1,14 +1,10 @@
-# Polityka prywatności: Planer leków (szkic)
+# Polityka prywatności: Planer leków
 
-> TODO(human): to szkic opisujący faktyczne działanie aplikacji, nie tekst prawny. Przed publikacją
-> w Google Play uzupełnij dane administratora i kontakt, wybierz adres publikacji (np. GitHub Pages)
-> i daj tekst do sprawdzenia osobie znającej RODO.
-
-Ostatnia aktualizacja: TODO(human)
+Ostatnia aktualizacja: 28 listopada 2026
 
 ## Kto odpowiada za aplikację
 
-TODO(human): imię i nazwisko albo nazwa, adres e-mail do kontaktu w sprawach prywatności.
+Administratorem jest Planer leków. Kontakt w sprawach prywatności: bartekpatryk07@gmail.com.
 
 ## Jakie dane aplikacja przetwarza
 
@@ -32,7 +28,7 @@ Te dane mogą dotyczyć zdrowia. Są zapisywane tylko w pamięci urządzenia.
 ## Połączenia z internetem
 
 Jedyne połączenie to pobieranie publicznego katalogu produktów leczniczych (plik bazy i manifest)
-z GitHub Releases repozytorium aplikacji, domyślnie raz na 7 dni i tylko przez Wi-Fi. Żądanie nie
+z GitHub Releases repozytorium aplikacji (dane pochodzą z Rejestru Produktów Leczniczych prowadzonego przez Centrum e-Zdrowia), domyślnie raz na 7 dni i tylko przez Wi-Fi. Żądanie nie
 zawiera danych użytkownika ani identyfikatorów urządzenia. Serwer GitHub, jak każdy serwer,
 widzi adres IP urządzenia; zasady GitHub: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
 
@@ -55,22 +51,8 @@ widzi adres IP urządzenia; zasady GitHub: https://docs.github.com/site-policy/p
 Usunięcie aplikacji albo wyczyszczenie jej danych w ustawieniach systemu usuwa wszystkie dane z urządzenia.
 Kopie wyeksportowane przez użytkownika trzeba usunąć samodzielnie.
 
-## Dzieci
-
-TODO(human): określ grupę docelową aplikacji (wymagane w Google Play).
-
 ---
 
-## Notatki do formularza Data Safety (Google Play)
-
-Na podstawie kodu w tej wersji:
-
-| Pytanie | Odpowiedź | Uzasadnienie |
-|---|---|---|
-| Czy aplikacja zbiera lub udostępnia dane użytkownika? | Nie | Dane nie opuszczają urządzenia; „zbieranie” w rozumieniu Play oznacza przesyłanie poza urządzenie. |
-| Dane o zdrowiu | Nie zbierane | Przechowywane tylko lokalnie. |
-| Szyfrowanie w trakcie przesyłania | Nie dotyczy danych użytkownika | Katalog pobierany przez HTTPS. |
-| Czy można poprosić o usunięcie danych? | Nie dotyczy | Brak danych na serwerze; usunięcie aplikacji usuwa dane. |
-| Biblioteki zewnętrzne | ML Kit (model wbudowany, przetwarzanie na urządzeniu) | TODO(human): sprawdź aktualne oświadczenie Google o danych ML Kit i wpływ na formularz. |
-
-TODO(human): deklaracja uprawnienia `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (D26) i `SCHEDULE_EXACT_ALARM` w Play Console.
+Aplikacja nie jest dystrybuowana przez Google Play (decyzja D26), więc formularz Data Safety nie jest
+potrzebny. Gdyby to się zmieniło: aplikacja nie zbiera danych w rozumieniu Play (nic nie opuszcza urządzenia),
+a uprawnienia `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` i `SCHEDULE_EXACT_ALARM` wymagają deklaracji w Play Console.

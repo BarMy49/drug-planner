@@ -236,7 +236,7 @@
     <string name="settings_catalog_failed">Could not download the catalog. The current catalog keeps working.</string>
     <string name="settings_catalog_done">The catalog is up to date.</string>
     <string name="settings_catalog_wifi">Download over Wi-Fi only</string>
-    <string name="settings_catalog_source">Data source: Polish Register of Medicinal Products (URPL). Only the catalog is downloaded, with no data about you.</string>
+    <string name="settings_catalog_source">Data source: Polish Register of Medicinal Products (e-Health Centre). Only the catalog is downloaded, with no data about you.</string>
     <string name="history_title">Intake history</string>
     <string name="history_prev_month">Previous month</string>
     <string name="history_next_month">Next month</string>

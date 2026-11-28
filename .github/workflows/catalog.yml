@@ -15,9 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # TODO(human): ustawić zmienną repozytorium RPL_EXPORT_URL po ustaleniu adresu i formatu eksportu RPL
-      # oraz zaimplementować parser w tools/catalog-builder/rpl_source.py.
-      RPL_EXPORT_URL: ${{ vars.RPL_EXPORT_URL }}
+      # Pełny eksport XML RPL (Centrum e-Zdrowia), format v6.0.0. Zmienna repozytorium może go nadpisać.
+      RPL_EXPORT_URL: ${{ vars.RPL_EXPORT_URL || 'https://rejestry.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml' }}
       TAG: catalog-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,21 +26,12 @@ jobs:
       - name: Builder tests
         working-directory: tools/catalog-builder
         run: python3 test_build_catalog.py
-      - name: Check configuration
-        id: config
-        run: |
-          if [ -z "$RPL_EXPORT_URL" ]; then
-            echo "::notice::RPL_EXPORT_URL nie jest ustawione (TODO(human)), katalog nie zostanie zbudowany."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
       - name: Build catalog
-        if: steps.config.outputs.skip != 'true'
         working-directory: tools/catalog-builder
         run: |
           python3 build_catalog.py --rpl-url "$RPL_EXPORT_URL" --out ../../build/catalog \
             --base-url "https://github.com/${{ github.repository }}/releases/download/$TAG"
       - name: Publish release assets
-        if: steps.config.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -50,3 +40,7 @@ jobs:
           # Najpierw plik bazy (nowa nazwa z wersją), na końcu manifest, żeby aplikacja nie zobaczyła manifestu bez pliku.
           gh release upload "$TAG" build/catalog/catalog-*.db --clobber
           gh release upload "$TAG" build/catalog/manifest.json --clobber
+          # Stare pliki bazy nie są już wskazywane przez manifest.
+          current=$(basename build/catalog/catalog-*.db)
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -E '^catalog-[0-9]+\.db$' | grep -vx "$current" \
+            | xargs -r -n1 gh release delete-asset "$TAG" -y

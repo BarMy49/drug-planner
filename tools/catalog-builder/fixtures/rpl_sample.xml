@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Fikcyjne dane w formacie eksportu RPL v6.0.0, tylko do testów buildera. -->
+<produktyLecznicze stanNaDzien="2027-01-04" xmlns="http://rejestry.ezdrowie.gov.pl/rpl/eksport-danych-v6.0.0">
+    <produktLeczniczy nazwaProduktu="Testoprofen" rodzajPreparatu="ludzki" nazwaPowszechnieStosowana="Ibuprofenum" moc="200 mg" nazwaPostaciFarmaceutycznej="Tabletki powlekane" waznoscPozwolenia="Bezterminowe" id="900001">
+        <kodyATC><kodATC>M01AE01</kodATC></kodyATC>
+        <opakowania>
+            <opakowanie kodGTIN="05909990733828" kategoriaDostepnosci="OTC" skasowane="NIE" id="1">
+                <jednostkiOpakowania><jednostkaOpakowania liczbaOpakowan="" rodzajOpakowania="" pojemnosc="20" jednostkaPojemnosci="tabl." informacjeDodatkowe="w blistrze"/></jednostkiOpakowania>
+            </opakowanie>
+            <opakowanie kodGTIN="05909990733835" kategoriaDostepnosci="OTC" skasowane="TAK" id="2">
+                <jednostkiOpakowania><jednostkaOpakowania pojemnosc="60" jednostkaPojemnosci="tabl."/></jednostkiOpakowania>
+            </opakowanie>
+        </opakowania>
+    </produktLeczniczy>
+    <produktLeczniczy nazwaProduktu="Iniektol" rodzajPreparatu="ludzki" nazwaPowszechnieStosowana="Testum" moc="1 mg/ml" nazwaPostaciFarmaceutycznej="Roztwór do wstrzykiwań" waznoscPozwolenia="2030-01-01" id="900002">
+        <opakowania>
+            <opakowanie kodGTIN="5909990000012" kategoriaDostepnosci="Rp" skasowane="NIE" id="3">
+                <jednostkiOpakowania>
+                    <jednostkaOpakowania liczbaOpakowan="10" rodzajOpakowania="amp.-strzyk." pojemnosc="2,5" jednostkaPojemnosci="ml"/>
+                    <jednostkaOpakowania liczbaOpakowan="1" rodzajOpakowania="igła"/>
+                </jednostkiOpakowania>
+            </opakowanie>
+        </opakowania>
+    </produktLeczniczy>
+    <produktLeczniczy nazwaProduktu="Wygasłol" rodzajPreparatu="ludzki" waznoscPozwolenia="2026-12-31" id="900003"><opakowania/></produktLeczniczy>
+    <produktLeczniczy nazwaProduktu="Zawieszol" rodzajPreparatu="ludzki" waznoscPozwolenia="Pozwolenie zawieszone" id="900004"><opakowania/></produktLeczniczy>
+    <produktLeczniczy nazwaProduktu="Weterynol" rodzajPreparatu="weterynaryjny" waznoscPozwolenia="Bezterminowe" id="900005"><opakowania/></produktLeczniczy>
+</produktyLecznicze>

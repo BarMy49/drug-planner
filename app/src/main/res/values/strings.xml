@@ -244,7 +244,7 @@
     <string name="settings_catalog_failed">Nie udało się pobrać katalogu. Dotychczasowy katalog działa bez zmian.</string>
     <string name="settings_catalog_done">Katalog jest aktualny.</string>
     <string name="settings_catalog_wifi">Pobieraj tylko przez Wi-Fi</string>
-    <string name="settings_catalog_source">Źródło danych: Rejestr Produktów Leczniczych (URPL). Pobierany jest tylko katalog, bez żadnych danych o Tobie.</string>
+    <string name="settings_catalog_source">Źródło danych: Rejestr Produktów Leczniczych (Centrum e-Zdrowia). Pobierany jest tylko katalog, bez żadnych danych o Tobie.</string>
     <string name="history_title">Historia przyjęć</string>
     <string name="history_prev_month">Poprzedni miesiąc</string>
     <string name="history_next_month">Następny miesiąc</string>
