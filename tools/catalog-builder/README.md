@@ -14,7 +14,10 @@ python3 build_catalog.py --rpl-url https://rejestry.ezdrowie.gov.pl/api/rpl/medi
 Pełny eksport XML Rejestru Produktów Leczniczych (Centrum e-Zdrowia), format v6.0.0:
 `https://rejestry.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml`
 (schemat: `.../6.0.0/xml-schema-definition.xsd`). `rpl_source.py` przyjmuje adres albo ścieżkę do pobranego pliku.
-Mapowanie pól opisuje D33 w `DECISIONS.md`; fikcyjny przykład formatu jest w `fixtures/rpl_sample.xml`.
+Mapowanie: `rodzajPreparatu="ludzki"` → produkt dla ludzi; `waznoscPozwolenia` „Pozwolenie zawieszone” albo data przed
+`stanNaDzien` → pozwolenie nieaktywne; `kodGTIN` → EAN; opakowania `skasowane="TAK"` są pomijane; wielkość opakowania to
+liczba × pojemność pierwszej jednostki opakowania (np. 10 × 2,5 ml = 25 ml). Inna wersja formatu jest odrzucana.
+Fikcyjny przykład formatu jest w `fixtures/rpl_sample.xml`.
 
 ## Format pośredni
 

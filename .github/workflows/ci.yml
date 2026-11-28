@@ -65,7 +65,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           # Przy błędzie wypisuje szczegóły nieudanych testów do logu (raport HTML jest tylko w artefakcie).
-          script: ./gradlew connectedDebugAndroidTest || { find app/build/outputs/androidTest-results -name '*.xml' -exec grep -h -B1 -A25 '<failure' {} + ; exit 1; }
+          # Potem wersja release (R8): instalacja i uruchomienie bez awarii.
+          script: |
+            ./gradlew connectedDebugAndroidTest || { find app/build/outputs/androidTest-results -name '*.xml' -exec grep -h -B1 -A25 '<failure' {} + ; exit 1; }
+            ./gradlew assembleRelease && ./scripts/smoke-test.sh app/build/outputs/apk/release/app-release.apk
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

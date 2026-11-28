@@ -93,7 +93,7 @@ class ReminderEngine
         }
     }
 
-/** Odbiorcy odświeżenia po zmianie danych lub alarmie (np. widget w M4). */
+/** Odbiorcy odświeżenia po zmianie danych lub alarmie (np. widget). */
 fun interface DataRefreshListener {
     suspend fun onDataRefresh()
 }

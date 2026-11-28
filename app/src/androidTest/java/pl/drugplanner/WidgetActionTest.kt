@@ -20,7 +20,7 @@ import pl.drugplanner.widget.MarkTakenAction
 import pl.drugplanner.widget.WidgetModel
 import java.time.Instant
 
-/** Kryterium M4: ✓ na widgecie zapisuje dawkę i zmniejsza zapas, a stan widgetu jest zgodny z ekranem Dziś. */
+/** ✓ na widgecie zapisuje dawkę i zmniejsza zapas, a stan widgetu jest zgodny z ekranem Dziś. */
 @RunWith(AndroidJUnit4::class)
 class WidgetActionTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext

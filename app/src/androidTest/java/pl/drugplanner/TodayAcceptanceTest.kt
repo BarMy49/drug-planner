@@ -26,7 +26,7 @@ import pl.drugplanner.domain.TimingType
 import java.time.Instant
 
 /**
- * Kryterium akceptacji M2: lek z dwoma harmonogramami pojawia się na ekranie Dziś,
+ * Lek z dwoma harmonogramami pojawia się na ekranie Dziś,
  * wzięcie zmniejsza zapas, a cofnięcie go przywraca.
  */
 @RunWith(AndroidJUnit4::class)

@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 
-/** M0: aplikacja uruchamia się z dolną nawigacją, a przełączanie zakładek działa. */
+/** Aplikacja uruchamia się z dolną nawigacją, a przełączanie zakładek działa. */
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest {
     private val composeRule = createAndroidComposeRule<MainActivity>()
