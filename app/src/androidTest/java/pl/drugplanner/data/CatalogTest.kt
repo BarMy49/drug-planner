@@ -165,7 +165,7 @@ class CatalogTest {
 
     @Test
     fun bundledAssetPassesRoomValidation() =
-        runBlocking {
+        runBlocking<Unit> {
             context.deleteDatabase("catalog-asset-check.db")
             val db =
                 Room
