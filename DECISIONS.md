@@ -94,3 +94,17 @@ Trzy kroki: opis z zastrzeżeniem, zgody (powiadomienia, dokładne alarmy), godz
 
 ### D28. Weryfikacja kryteriów M3
 Automatycznie (emulator w CI): powiadomienie o należnej dawce i akcja „Wziąłem” obsłużona przez receiver zmniejsza zapas i usuwa powiadomienie. Doze, restart i działanie przy zamkniętej aplikacji na prawdziwym telefonie są opisane w `docs/MANUAL_TESTS.md`; nie da się ich wiarygodnie sprawdzić w CI.
+
+## 2026-11-28 · M4
+
+### D29. Dane widgetu jako przepływ
+Widget obserwuje te same dane co ekran Dziś (`IntakeRepository.observeInput`) i zegar co minutę, dopóki trwa sesja Glance. Dzięki temu `updateAll()` przy aktywnej sesji nie pokaże starych danych, a o północy przepływ przełącza się na nowy dzień. Poza sesją `updateAll()` uruchamia `provideGlance` od nowa. `updatePeriodMillis = 0`.
+
+### D30. Logika widgetu poza Glance
+`WidgetModel` (czysty Kotlin) wylicza grupy pozostałych dawek, stan „wszystko wzięte” i pierwszą jutrzejszą godzinę; jest testowany jednostkowo. Odłożone (SNOOZED) dawki zostają na widgecie, bo nadal trzeba je dziś przyjąć.
+
+### D31. Rozmiary widgetu
+Mały: poniżej 200 × 110 dp (najbliższa pora i liczba dawek). Średni i duży: lista z przyciskiem ✓ (48 dp). Kolory z `GlanceTheme`, który na Androidzie 12+ używa dynamicznych kolorów i trybu ciemnego.
+
+### D32. Odświeżanie przez DataRefreshListener
+`WidgetRefresher` jest dodany do zbioru `DataRefreshListener`, który `ReminderEngine` wywołuje po każdej zmianie danych, po alarmie (także o północy) i po zdarzeniach systemowych (zmiana czasu i strefy).

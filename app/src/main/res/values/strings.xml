@@ -209,4 +209,18 @@
     <string name="settings_hide_names_description">Na zablokowanym ekranie zobaczysz tylko „Czas na leki”.</string>
     <string name="settings_reliability_description">Zgody, alarmy i bateria</string>
     <string name="settings_about_title">O aplikacji</string>
+    <string name="widget_name">Leki na dziś</string>
+    <string name="widget_description">Pozostałe dawki na dziś z przyciskiem ✓</string>
+    <string name="widget_title">Do przyjęcia dziś</string>
+    <string name="widget_loading">Wczytywanie…</string>
+    <string name="widget_all_done">Na dziś wszystko ✓</string>
+    <string name="widget_nothing_today">Na dziś nie ma dawek</string>
+    <string name="widget_tomorrow_first">Jutro od %1$s</string>
+    <string name="widget_mark_taken_cd">Oznacz %1$s jako wzięty</string>
+    <plurals name="widget_meds">
+        <item quantity="one">%d lek</item>
+        <item quantity="few">%d leki</item>
+        <item quantity="many">%d leków</item>
+        <item quantity="other">%d leku</item>
+    </plurals>
 </resources>

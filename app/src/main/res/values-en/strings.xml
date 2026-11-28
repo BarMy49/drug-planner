@@ -203,4 +203,16 @@
     <string name="settings_hide_names_description">The locked screen will only show “Time for your medication”.</string>
     <string name="settings_reliability_description">Permissions, alarms and battery</string>
     <string name="settings_about_title">About</string>
+    <string name="widget_name">Today\'s medication</string>
+    <string name="widget_description">Remaining doses for today with a ✓ button</string>
+    <string name="widget_title">Left for today</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_all_done">All done for today ✓</string>
+    <string name="widget_nothing_today">No doses today</string>
+    <string name="widget_tomorrow_first">Tomorrow from %1$s</string>
+    <string name="widget_mark_taken_cd">Mark %1$s as taken</string>
+    <plurals name="widget_meds">
+        <item quantity="one">%d medication</item>
+        <item quantity="other">%d medications</item>
+    </plurals>
 </resources>
