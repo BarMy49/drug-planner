@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,9 +62,19 @@ private enum class DetailDialog { EDIT, REFILL, CORRECT, DELETE }
 @Composable
 fun MedicationDetailScreen(
     onBack: () -> Unit,
+    onScan: () -> Unit,
+    scannedEan: String?,
+    onScannedConsumed: () -> Unit,
     viewModel: MedicationDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val packScan by viewModel.packScan.collectAsStateWithLifecycle()
+    LaunchedEffect(scannedEan) {
+        scannedEan?.let {
+            viewModel.onPackScanned(it)
+            onScannedConsumed()
+        }
+    }
     var dialog by remember { mutableStateOf<DetailDialog?>(null) }
     var editingSchedule by remember { mutableStateOf<ScheduleDraft?>(null) }
     val med = state.medication
@@ -143,6 +154,7 @@ fun MedicationDetailScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { dialog = DetailDialog.REFILL }) { Text(stringResource(R.string.action_refill)) }
                     OutlinedButton(onClick = { dialog = DetailDialog.CORRECT }) { Text(stringResource(R.string.action_correct)) }
+                    OutlinedButton(onClick = onScan) { Text(stringResource(R.string.detail_scan_pack)) }
                 }
                 state.movements.take(10).forEach { m ->
                     Text(
@@ -235,6 +247,19 @@ fun MedicationDetailScreen(
         null -> Unit
     }
 
+    packScan?.let { scan ->
+        val title =
+            if (scan.amount != null) {
+                stringResource(R.string.detail_scan_found, scan.productName.orEmpty())
+            } else {
+                stringResource(R.string.detail_scan_not_found, scan.ean)
+            }
+        AmountDialog(title, R.string.field_refill_amount, scan.amount, viewModel::dismissPackScan) {
+            if (it > 0) viewModel.refill(it)
+            viewModel.dismissPackScan()
+        }
+    }
+
     editingSchedule?.let { draft ->
         ScheduleEditorDialog(
             initial = draft,
@@ -277,13 +302,22 @@ private fun AmountDialog(
     initial: Double?,
     onDismiss: () -> Unit,
     onConfirm: (Double) -> Unit,
+) = AmountDialog(stringResource(titleRes), labelRes, initial, onDismiss, onConfirm)
+
+@Composable
+private fun AmountDialog(
+    title: String,
+    labelRes: Int,
+    initial: Double?,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
 ) {
     val locale = currentLocale()
     var text by remember { mutableStateOf(initial?.let { Amounts.format(it, locale) } ?: "") }
     val value = Amounts.parse(text)?.takeIf { it >= 0 }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(titleRes)) },
+        title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = text,

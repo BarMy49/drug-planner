@@ -28,11 +28,14 @@ import pl.drugplanner.ui.navigation.HistoryRoute
 import pl.drugplanner.ui.navigation.MedicationDetailRoute
 import pl.drugplanner.ui.navigation.MedicationsRoute
 import pl.drugplanner.ui.navigation.ReliabilityRoute
+import pl.drugplanner.ui.navigation.SCANNED_EAN_KEY
+import pl.drugplanner.ui.navigation.ScannerRoute
 import pl.drugplanner.ui.navigation.SettingsRoute
 import pl.drugplanner.ui.navigation.TodayRoute
 import pl.drugplanner.ui.navigation.TopLevelDestination
 import pl.drugplanner.ui.onboarding.OnboardingScreen
 import pl.drugplanner.ui.reliability.ReliabilityScreen
+import pl.drugplanner.ui.scanner.ScannerScreen
 import pl.drugplanner.ui.settings.SettingsScreen
 import pl.drugplanner.ui.settings.SettingsViewModel
 import pl.drugplanner.ui.today.TodayScreen
@@ -104,8 +107,21 @@ private fun MainScaffold() {
             composable<HistoryRoute> { PlaceholderScreen(R.string.placeholder_history) }
             composable<SettingsRoute> { SettingsScreen(onOpenReliability = { navController.navigate(ReliabilityRoute) }) }
             composable<ReliabilityRoute> { ReliabilityScreen(onBack = { navController.popBackStack() }) }
-            composable<AddMedicationRoute> {
+            composable<ScannerRoute> {
+                ScannerScreen(
+                    onResult = { ean ->
+                        navController.previousBackStackEntry?.savedStateHandle?.set(SCANNED_EAN_KEY, ean)
+                        navController.popBackStack()
+                    },
+                    onCancel = { navController.popBackStack() },
+                )
+            }
+            composable<AddMedicationRoute> { entry ->
+                val scanned by entry.savedStateHandle.getStateFlow<String?>(SCANNED_EAN_KEY, null).collectAsStateWithLifecycle()
                 AddMedicationScreen(
+                    onScan = { navController.navigate(ScannerRoute) },
+                    scannedEan = scanned,
+                    onScannedConsumed = { entry.savedStateHandle[SCANNED_EAN_KEY] = null },
                     onClose = { navController.popBackStack() },
                     onSaved = { id ->
                         navController.navigate(MedicationDetailRoute(id)) {
@@ -114,7 +130,15 @@ private fun MainScaffold() {
                     },
                 )
             }
-            composable<MedicationDetailRoute> { MedicationDetailScreen(onBack = { navController.popBackStack() }) }
+            composable<MedicationDetailRoute> { entry ->
+                val scanned by entry.savedStateHandle.getStateFlow<String?>(SCANNED_EAN_KEY, null).collectAsStateWithLifecycle()
+                MedicationDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onScan = { navController.navigate(ScannerRoute) },
+                    scannedEan = scanned,
+                    onScannedConsumed = { entry.savedStateHandle[SCANNED_EAN_KEY] = null },
+                )
+            }
         }
     }
 }

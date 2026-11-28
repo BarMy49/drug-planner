@@ -5,6 +5,8 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import pl.drugplanner.data.catalog.CatalogRepository
+import pl.drugplanner.data.catalog.CatalogStore
 import pl.drugplanner.data.repo.IntakeRepository
 import pl.drugplanner.data.repo.MedicationRepository
 import pl.drugplanner.data.repo.ScheduleRepository
@@ -27,6 +29,10 @@ interface AppEntryPoint {
     fun settingsRepository(): SettingsRepository
 
     fun reminderEngine(): ReminderEngine
+
+    fun catalogStore(): CatalogStore
+
+    fun catalogRepository(): CatalogRepository
 
     companion object {
         fun get(context: Context): AppEntryPoint =

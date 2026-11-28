@@ -65,6 +65,13 @@ class SettingsRepository
 
         suspend fun setCatalogWifiOnly(value: Boolean) = store.edit { it[CATALOG_WIFI_ONLY] = value }
 
+        /** Wersja zainstalowanego katalogu z manifestu (0 = wersja z assets). */
+        suspend fun catalogVersion(): Long = store.data.first()[CATALOG_VERSION] ?: 0L
+
+        val catalogVersionFlow: Flow<Long> = store.data.map { it[CATALOG_VERSION] ?: 0L }
+
+        suspend fun setCatalogVersion(value: Long) = store.edit { it[CATALOG_VERSION] = value }
+
         /** Chwila ostatniego przetworzenia alarmu (żeby nie powtarzać pokazanych przypomnień). */
         suspend fun lastProcessedAt(): Instant? = store.data.first()[LAST_PROCESSED]?.let(Instant::ofEpochMilli)
 
@@ -95,5 +102,6 @@ class SettingsRepository
             val CATALOG_WIFI_ONLY = booleanPreferencesKey("catalog_wifi_only")
             val LAST_PROCESSED = longPreferencesKey("last_processed_at")
             val LOW_STOCK_NOTIFIED = stringSetPreferencesKey("low_stock_notified")
+            val CATALOG_VERSION = longPreferencesKey("catalog_version")
         }
     }

@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import pl.drugplanner.data.catalog.CatalogRepository
 import pl.drugplanner.data.repo.IntakeRepository
 import pl.drugplanner.data.repo.MedicationRepository
 import pl.drugplanner.data.repo.ScheduleRepository
@@ -43,7 +45,28 @@ class MedicationDetailViewModel
         private val schedules: ScheduleRepository,
         intakes: IntakeRepository,
         private val time: TimeProvider,
+        private val catalog: CatalogRepository,
     ) : ViewModel() {
+        /** Wynik skanu opakowania: proponowana ilość do dodania (null, gdy kodu nie ma w katalogu). */
+        data class PackScan(
+            val ean: String,
+            val amount: Double?,
+            val productName: String?,
+        )
+
+        private val _packScan = MutableStateFlow<PackScan?>(null)
+        val packScan: StateFlow<PackScan?> = _packScan
+
+        fun onPackScanned(ean: String) =
+            viewModelScope.launch {
+                val match = catalog.byEan(ean)
+                _packScan.value = PackScan(ean, match?.pack?.packSize, match?.product?.name)
+            }
+
+        fun dismissPackScan() {
+            _packScan.value = null
+        }
+
         val medicationId: Long = savedStateHandle.toRoute<MedicationDetailRoute>().id
 
         val state: StateFlow<MedicationDetailUiState> =

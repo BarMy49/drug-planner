@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.drugplanner.R
+import pl.drugplanner.data.catalog.CatalogSyncState
 import pl.drugplanner.domain.ReminderSettings
 import pl.drugplanner.domain.TimeSlot
 import pl.drugplanner.ui.common.TimePickerDialog
@@ -50,6 +51,7 @@ fun SettingsScreen(
 ) {
     val slots by viewModel.slots.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val catalogInfo by viewModel.catalogInfo.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<TimeSlot?>(null) }
 
     Column(
@@ -96,6 +98,57 @@ fun SettingsScreen(
                     ),
             )
         }
+        SectionHeader(R.string.settings_catalog_title)
+        catalogInfo?.let { info ->
+            Text(
+                stringResource(
+                    R.string.settings_catalog_version,
+                    if (info.version == 0L) stringResource(R.string.settings_catalog_builtin) else info.version.toString(),
+                    info.productCount,
+                ),
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            OutlinedButton(
+                onClick = viewModel::syncCatalogNow,
+                enabled = info.sync != CatalogSyncState.RUNNING,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) {
+                Text(
+                    stringResource(
+                        if (info.sync ==
+                            CatalogSyncState.RUNNING
+                        ) {
+                            R.string.settings_catalog_syncing
+                        } else {
+                            R.string.settings_catalog_sync
+                        },
+                    ),
+                )
+            }
+            when (info.sync) {
+                CatalogSyncState.FAILED -> R.string.settings_catalog_failed
+                CatalogSyncState.SUCCEEDED -> R.string.settings_catalog_done
+                else -> null
+            }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp)) }
+        }
+        settings?.let { current ->
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_catalog_wifi)) },
+                trailingContent = { Switch(checked = current.catalogWifiOnly, onCheckedChange = null) },
+                modifier =
+                    Modifier.toggleable(
+                        value = current.catalogWifiOnly,
+                        role = Role.Switch,
+                        onValueChange = viewModel::setCatalogWifiOnly,
+                    ),
+            )
+        }
+        Text(
+            stringResource(R.string.settings_catalog_source),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        SectionHeader(R.string.reliability_title)
         ListItem(
             headlineContent = { Text(stringResource(R.string.reliability_title)) },
             supportingContent = { Text(stringResource(R.string.settings_reliability_description)) },

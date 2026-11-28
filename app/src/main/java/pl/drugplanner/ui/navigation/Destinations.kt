@@ -36,3 +36,8 @@ enum class TopLevelDestination(
 )
 
 @Serializable data object ReliabilityRoute
+
+@Serializable data object ScannerRoute
+
+/** Klucz wyniku skanera w SavedStateHandle poprzedniego ekranu. */
+const val SCANNED_EAN_KEY = "scanned_ean"

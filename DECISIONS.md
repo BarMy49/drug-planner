@@ -108,3 +108,32 @@ Mały: poniżej 200 × 110 dp (najbliższa pora i liczba dawek). Średni i duży
 
 ### D32. Odświeżanie przez DataRefreshListener
 `WidgetRefresher` jest dodany do zbioru `DataRefreshListener`, który `ReminderEngine` wywołuje po każdej zmianie danych, po alarmie (także o północy) i po zdarzeniach systemowych (zmiana czasu i strefy).
+
+## 2026-11-28 · M5
+
+### D33. Eksport RPL: TODO(human)
+Specyfikacja nie określa adresu ani formatu eksportu RPL ani warunków ponownego wykorzystania danych, więc parser (`tools/catalog-builder/rpl_source.py`) nie został napisany. Builder działa na formacie pośrednim (README buildera) i jest przetestowany na fikcyjnych danych testowych. Workflow `catalog.yml` kończy się komunikatem, dopóki zmienna repozytorium `RPL_EXPORT_URL` nie jest ustawiona.
+
+### D34. Pusty katalog w assets
+Aplikacja zawiera pustą bazę `assets/catalog/catalog.db` (sam schemat), bo bez ustalonych warunków licencji nie publikujemy danych z rejestru. Wyszukiwarka i skaner działają, ale do pierwszej synchronizacji nic nie znajdą; skan nieznanego kodu otwiera formularz ręczny z zapisanym EAN.
+
+### D35. Builder w Pythonie, schemat z eksportu Room
+Builder (Python, tylko biblioteka standardowa) tworzy tabele z pliku `app/schemas/...CatalogDatabase/1.json`, razem z `room_master_table` i `PRAGMA user_version`, więc plik przechodzi walidację Room przy `createFromAsset` i po podmianie. Normalizacja tekstu i EAN jest zaimplementowana dwa razy (Python i Kotlin) i sprawdzana tymi samymi wektorami (`test_vectors.json`). Oprócz 14-cyfrowych kodów z zerem normalizacja przyjmuje UPC-A (12 cyfr) i odrzuca kody z błędną sumą kontrolną.
+
+### D36. Hosting katalogu
+GitHub Releases tego repozytorium, stały tag `catalog-latest`. Manifest: `https://github.com/BarMy49/drug-planner/releases/download/catalog-latest/manifest.json` (`BuildConfig.CATALOG_MANIFEST_URL`). Plik bazy ma w nazwie wersję, a manifest jest wysyłany jako ostatni. Manifest ma dodatkowe pole `schemaVersion`; aplikacja ignoruje katalog o innym schemacie lub kraju.
+
+### D37. Podmiana katalogu
+Plik jest pobierany do `noBackupFilesDir` (ten sam system plików co baza), sprawdzany (rozmiar, sha256, `user_version`, `PRAGMA integrity_check`), a potem `CatalogStore` zamyka bazę i podmienia plik jednym `ATOMIC_MOVE`. Każdy błąd usuwa plik tymczasowy i zostawia poprzedni katalog. Wersja zainstalowanego katalogu jest w DataStore (0 = wersja z assets).
+
+### D38. Synchronizacja
+`CatalogSyncWorker` co 7 dni, domyślnie tylko sieć bez limitu (`UNMETERED`, ustawienie „tylko Wi-Fi”). „Synchronizuj teraz” to jawne żądanie użytkownika, więc wystarcza dowolna sieć. Błąd: ponowienie z wykładniczym opóźnieniem (do 3 prób). WorkManager jest inicjalizowany przez aplikację z `HiltWorkerFactory`. Pobieranie nie wysyła identyfikatorów (stały User-Agent, bez ciasteczek i cache).
+
+### D39. Postać leku z opisu w rejestrze
+Skan i wybór z katalogu ustawiają postać na podstawie słów kluczowych w opisie (np. „tabletki” → TABLET, „syrop/roztwór/zawiesina” → LIQUID, „do wstrzykiwań” → INJECTION). Nieznany opis daje OTHER; użytkownik może to zmienić w formularzu. Wielkość opakowania staje się zapasem początkowym, a jednostka opakowania jednostką leku.
+
+### D40. Skaner
+`LifecycleCameraController` z własnym analizatorem ML Kit (bez dodatkowej biblioteki `camera-mlkit-vision`), formaty EAN-13 i EAN-8, pierwszy poprawny kod kończy skan. Wynik wraca do poprzedniego ekranu przez `SavedStateHandle`. Aparat jest opcjonalny (`uses-feature required=false`).
+
+### D41. Kreator: krok „Skąd dodać”
+Kreator ma teraz cztery kroki: źródło (wyszukiwarka z podpowiedziami od 2 znaków, skan, ręcznie) → dane → harmonogramy → zapas. Uzupełnia D18.

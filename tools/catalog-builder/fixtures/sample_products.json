@@ -1,0 +1,20 @@
+{
+  "_comment": "Dane testowe (fikcyjne produkty) wyłącznie dla testów buildera. Nie są publikowane.",
+  "products": [
+    {
+      "id": "T1", "name": "Testoprofen", "commonName": "Ibuprofenum", "strength": "200 mg", "form": "Tabletki powlekane",
+      "atc": "M01AE01", "rxStatus": "OTC", "isHuman": true, "authorizationActive": true,
+      "packs": [
+        {"ean": "05909990733828", "packSize": 20, "packUnit": "tabl.", "description": "20 tabl."},
+        {"ean": "5909990733829", "packSize": 10, "packUnit": "tabl.", "description": "zły EAN"}
+      ]
+    },
+    {
+      "id": "T2", "name": "Żółtomag", "commonName": "Magnesii lactas", "strength": "48 mg", "form": "Kapsułki",
+      "isHuman": true, "authorizationActive": true,
+      "packs": [{"ean": "96385074", "packSize": 50, "packUnit": "kaps.", "description": "50 kaps."}]
+    },
+    {"id": "T3", "name": "Weterynol", "isHuman": false, "authorizationActive": true, "packs": []},
+    {"id": "T4", "name": "Wygasłol", "isHuman": true, "authorizationActive": false, "packs": []}
+  ]
+}

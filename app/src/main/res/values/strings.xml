@@ -223,4 +223,27 @@
         <item quantity="many">%d leków</item>
         <item quantity="other">%d leku</item>
     </plurals>
+    <string name="wizard_step_source">Skąd dodać</string>
+    <string name="wizard_search_label">Szukaj w katalogu</string>
+    <string name="wizard_search_hint">Wpisz co najmniej 2 litery nazwy lub substancji</string>
+    <string name="wizard_search_empty">Brak wyników w katalogu. Możesz dodać lek ręcznie.</string>
+    <string name="wizard_scan">Skanuj kod</string>
+    <string name="wizard_manual">Wpisz ręcznie</string>
+    <string name="wizard_ean_not_found">Kodu %1$s nie ma w katalogu. Uzupełnij dane ręcznie, kod zostanie zapisany przy leku.</string>
+    <string name="detail_scan_pack">Skanuj opakowanie</string>
+    <string name="detail_scan_found">Dodać opakowanie: %1$s?</string>
+    <string name="detail_scan_not_found">Kodu %1$s nie ma w katalogu. Ile dodać?</string>
+    <string name="scanner_title">Skanuj kod opakowania</string>
+    <string name="scanner_hint">Nakieruj aparat na kod kreskowy (EAN) na opakowaniu.</string>
+    <string name="scanner_permission_needed">Do skanowania potrzebny jest dostęp do aparatu. Obraz nie jest nigdzie zapisywany ani wysyłany.</string>
+    <string name="scanner_permission_denied">Brak dostępu do aparatu. Możesz go nadać w ustawieniach systemu albo dodać lek ręcznie.</string>
+    <string name="settings_catalog_title">Katalog leków</string>
+    <string name="settings_catalog_version">Wersja: %1$s · produktów: %2$d</string>
+    <string name="settings_catalog_builtin">wbudowana</string>
+    <string name="settings_catalog_sync">Synchronizuj teraz</string>
+    <string name="settings_catalog_syncing">Synchronizacja…</string>
+    <string name="settings_catalog_failed">Nie udało się pobrać katalogu. Dotychczasowy katalog działa bez zmian.</string>
+    <string name="settings_catalog_done">Katalog jest aktualny.</string>
+    <string name="settings_catalog_wifi">Pobieraj tylko przez Wi-Fi</string>
+    <string name="settings_catalog_source">Źródło danych: Rejestr Produktów Leczniczych (URPL). Pobierany jest tylko katalog, bez żadnych danych o Tobie.</string>
 </resources>

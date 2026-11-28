@@ -29,5 +29,5 @@ Decyzje odbiegające od specyfikacji: [DECISIONS.md](DECISIONS.md).
 - [x] M2: Leki i ekran Dziś
 - [x] M3: Przypomnienia
 - [x] M4: Widget
-- [ ] M5: Katalog i skaner
+- [x] M5: Katalog i skaner
 - [ ] M6: Historia, kopia, wykończenie

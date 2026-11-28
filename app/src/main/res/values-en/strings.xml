@@ -215,4 +215,27 @@
         <item quantity="one">%d medication</item>
         <item quantity="other">%d medications</item>
     </plurals>
+    <string name="wizard_step_source">Source</string>
+    <string name="wizard_search_label">Search the catalog</string>
+    <string name="wizard_search_hint">Type at least 2 letters of the name or substance</string>
+    <string name="wizard_search_empty">No results in the catalog. You can add it manually.</string>
+    <string name="wizard_scan">Scan barcode</string>
+    <string name="wizard_manual">Enter manually</string>
+    <string name="wizard_ean_not_found">Code %1$s is not in the catalog. Fill in the details manually; the code will be saved with the medication.</string>
+    <string name="detail_scan_pack">Scan package</string>
+    <string name="detail_scan_found">Add package: %1$s?</string>
+    <string name="detail_scan_not_found">Code %1$s is not in the catalog. How much to add?</string>
+    <string name="scanner_title">Scan package barcode</string>
+    <string name="scanner_hint">Point the camera at the barcode (EAN) on the package.</string>
+    <string name="scanner_permission_needed">Scanning needs camera access. Images are not stored or sent anywhere.</string>
+    <string name="scanner_permission_denied">No camera access. You can grant it in system settings or add the medication manually.</string>
+    <string name="settings_catalog_title">Medication catalog</string>
+    <string name="settings_catalog_version">Version: %1$s · products: %2$d</string>
+    <string name="settings_catalog_builtin">built-in</string>
+    <string name="settings_catalog_sync">Sync now</string>
+    <string name="settings_catalog_syncing">Syncing…</string>
+    <string name="settings_catalog_failed">Could not download the catalog. The current catalog keeps working.</string>
+    <string name="settings_catalog_done">The catalog is up to date.</string>
+    <string name="settings_catalog_wifi">Download over Wi-Fi only</string>
+    <string name="settings_catalog_source">Data source: Polish Register of Medicinal Products (URPL). Only the catalog is downloaded, with no data about you.</string>
 </resources>
