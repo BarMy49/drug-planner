@@ -9,6 +9,7 @@ import pl.drugplanner.data.repo.TimeProvider
 import pl.drugplanner.domain.DoseCalculator
 import pl.drugplanner.domain.DoseStatus
 import pl.drugplanner.domain.SupplyCalculator
+import pl.drugplanner.log.AppLog
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,7 +41,9 @@ class ReminderEngine
                 val calculator = DoseCalculator(appSettings.reminders)
                 val input = intakes.loadInput(today.minusDays(1), today.plusDays(1))
 
-                val due = calculator.dosesToNotify(now, input, zone, settings.lastProcessedAt())
+                val lastProcessed = settings.lastProcessedAt()
+                val due = calculator.dosesToNotify(now, input, zone, lastProcessed)
+                AppLog.i("Engine", "onAlarm: teraz=${now.atZone(zone).toLocalDateTime()} ostatnio=$lastProcessed należne=${due.size}")
                 if (due.isNotEmpty()) {
                     val all = listOf(today.minusDays(1), today, today.plusDays(1)).flatMap { calculator.dosesFor(it, input, now, zone) }
                     due
@@ -48,6 +51,11 @@ class ReminderEngine
                         .distinct()
                         .forEach { timePoint ->
                             val group = all.filter { it.effectiveTime == timePoint && !it.isConfirmed && it.status != DoseStatus.SNOOZED }
+                            AppLog.i(
+                                "Engine",
+                                "Przypomnienie $timePoint: " +
+                                    group.joinToString { "${it.medication.name} (id=${it.schedule.id}, ${it.status})" },
+                            )
                             publisher.postDoses(group, appSettings.hideNamesOnLockScreen)
                         }
                 }
@@ -86,6 +94,7 @@ class ReminderEngine
                 .forEach { med ->
                     val forecast = SupplyCalculator.forecast(med, input.schedules, today)
                     if (SupplyCalculator.shouldNotifyLowStock(forecast.isLow, settings.lowStockNotifiedOn(med.id), today)) {
+                        AppLog.i("Engine", "Niski zapas: ${med.name} (id=${med.id}), dni=${forecast.daysOfSupply}")
                         publisher.postLowStock(med, forecast.daysOfSupply)
                         settings.setLowStockNotifiedOn(med.id, today)
                     }

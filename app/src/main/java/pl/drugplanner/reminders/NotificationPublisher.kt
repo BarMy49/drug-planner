@@ -18,6 +18,7 @@ import pl.drugplanner.domain.Dose
 import pl.drugplanner.domain.DoseKey
 import pl.drugplanner.domain.DoseStatus
 import pl.drugplanner.domain.Medication
+import pl.drugplanner.log.AppLog
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -41,7 +42,11 @@ class NotificationPublisher
             doses: List<Dose>,
             hideNamesOnLockScreen: Boolean,
         ) {
-            if (doses.isEmpty() || !canPost()) return
+            if (doses.isEmpty()) return
+            if (!canPost()) {
+                AppLog.w("Notification", "Brak zgody na powiadomienia: pomijam ${doses.size} dawek")
+                return
+            }
             val timePoint = doses.first().effectiveTime
             val id = notificationId(timePoint)
             val keys = doses.map { it.key }
@@ -87,6 +92,7 @@ class NotificationPublisher
             }
             @Suppress("MissingPermission")
             nm.notify(TAG_DOSES, id, builder.build())
+            AppLog.i("Notification", "Pokazano powiadomienie id=$id, dawek=${doses.size}")
         }
 
         fun postLowStock(
@@ -118,7 +124,10 @@ class NotificationPublisher
             nm.notify(TAG_STOCK, medication.id.toInt(), n)
         }
 
-        fun cancelDoses(id: Int) = nm.cancel(TAG_DOSES, id)
+        fun cancelDoses(id: Int) {
+            AppLog.d("Notification", "Usunięto powiadomienie id=$id")
+            nm.cancel(TAG_DOSES, id)
+        }
 
         /**
          * Usuwa powiadomienia, których wszystkie dawki są już potwierdzone lub odłożone

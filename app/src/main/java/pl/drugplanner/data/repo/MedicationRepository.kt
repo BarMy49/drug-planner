@@ -12,6 +12,7 @@ import pl.drugplanner.domain.Schedule
 import pl.drugplanner.domain.StockMath
 import pl.drugplanner.domain.StockMovement
 import pl.drugplanner.domain.StockReason
+import pl.drugplanner.log.AppLog
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -65,6 +66,7 @@ class MedicationRepository
                     }
                     medId
                 }
+            AppLog.i("Medication", "Dodano lek ${medication.name} id=$id, harmonogramów=${schedules.size}, zapas=$initialStock")
             changes.notifyChanged()
             return id
         }
@@ -88,6 +90,7 @@ class MedicationRepository
                     catalogEan,
                 )
             }
+            AppLog.i("Medication", "Zmieniono lek ${medication.name} id=${medication.id}")
             changes.notifyChanged()
         }
 
@@ -96,12 +99,14 @@ class MedicationRepository
             archived: Boolean,
         ) {
             medicationDao.setArchived(id, archived)
+            AppLog.i("Medication", "Lek id=$id archiwum=$archived")
             changes.notifyChanged()
         }
 
         /** Usuwa lek wraz z harmonogramami, historią i ruchami zapasu (kaskadowo). */
         suspend fun delete(id: Long) {
             medicationDao.delete(id)
+            AppLog.i("Medication", "Usunięto lek id=$id")
             changes.notifyChanged()
         }
 
@@ -111,6 +116,7 @@ class MedicationRepository
         ) {
             require(amount > 0) { "Refill amount must be positive" }
             stockDao.addMovement(StockMovementEntity(0, id, StockMath.round(amount), StockReason.REFILL, null, time.now()))
+            AppLog.i("Medication", "Uzupełniono zapas leku id=$id o $amount")
             changes.notifyChanged()
         }
 

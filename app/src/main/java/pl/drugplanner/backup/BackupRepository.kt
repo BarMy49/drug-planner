@@ -14,6 +14,7 @@ import pl.drugplanner.data.db.StockMovementEntity
 import pl.drugplanner.data.db.TimeSlotEntity
 import pl.drugplanner.data.repo.DataChanges
 import pl.drugplanner.data.repo.TimeProvider
+import pl.drugplanner.log.AppLog
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -67,6 +68,7 @@ class BackupRepository
                     .bufferedWriter(Charsets.UTF_8)
                     .use { it.write(text) }
             }
+            AppLog.i("Backup", "Wyeksportowano kopię (${text.length} znaków)")
         }
 
         suspend fun preview(uri: Uri): BackupPreview {
@@ -100,6 +102,7 @@ class BackupRepository
                     ImportMode.MERGE -> merge(backup)
                 }
             }
+            AppLog.i("Backup", "Zaimportowano kopię ($mode): leków=${backup.medications.size}, wpisów=${backup.intakeLogs.size}")
             changes.notifyChanged()
         }
 

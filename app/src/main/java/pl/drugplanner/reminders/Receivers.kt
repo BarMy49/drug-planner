@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import pl.drugplanner.data.repo.IntakeRepository
 import pl.drugplanner.di.ApplicationScope
+import pl.drugplanner.log.AppLog
 import java.time.Duration
 import javax.inject.Inject
 
@@ -20,6 +21,10 @@ private fun BroadcastReceiver.runAsync(
     scope.launch {
         try {
             block()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            AppLog.e("Receiver", "Błąd w ${this@runAsync.javaClass.simpleName}", e)
+            throw e
         } finally {
             pending.finish()
         }
@@ -37,6 +42,7 @@ class AlarmReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        AppLog.i("Alarm", "Odebrano alarm: ${intent.action}")
         if (intent.action != ACTION_ALARM) return
         runAsync(scope) { engine.onAlarm() }
     }
@@ -58,6 +64,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
+        AppLog.i("System", "Zdarzenie systemowe: ${intent.action}")
         if (intent.action !in HANDLED) return
         runAsync(scope) { engine.onAlarm() }
     }
@@ -92,6 +99,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
     ) {
         val keys = NotificationPublisher.keysOf(intent)
         val notificationId = intent.getIntExtra(NotificationPublisher.EXTRA_NOTIFICATION_ID, 0)
+        AppLog.i("Notification", "Akcja z powiadomienia ${intent.action?.substringAfterLast('.')}: " + keys.joinToString())
         runAsync(scope) {
             keys.forEach { key ->
                 when (intent.action) {

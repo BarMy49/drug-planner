@@ -11,6 +11,7 @@ import pl.drugplanner.domain.Dose
 import pl.drugplanner.domain.DoseCalculator
 import pl.drugplanner.domain.IntakeLog
 import pl.drugplanner.domain.IntakeStatus
+import pl.drugplanner.log.AppLog
 import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
@@ -54,6 +55,7 @@ class IntakeRepository
         ) {
             val (schedule, plannedTime) = resolve(scheduleId) ?: return
             snoozeDao.put(SnoozeEntity(schedule.id, plannedDate, plannedTime, time.now().plus(duration)))
+            AppLog.i("Intake", "Odłożono dawkę schedule=$scheduleId dzień=$plannedDate o ${duration.toMinutes()} min")
             changes.notifyChanged()
         }
 
@@ -71,7 +73,11 @@ class IntakeRepository
             plannedDate: LocalDate,
             status: IntakeStatus,
         ): Long? {
-            val (schedule, plannedTime) = resolve(scheduleId) ?: return null
+            val (schedule, plannedTime) =
+                resolve(scheduleId) ?: run {
+                    AppLog.w("Intake", "Nie znaleziono harmonogramu $scheduleId ($status, $plannedDate)")
+                    return null
+                }
             return insert(schedule.medicationId, scheduleId, plannedDate, plannedTime, status, schedule.doseAmount)
         }
 
@@ -86,6 +92,7 @@ class IntakeRepository
 
         suspend fun undo(logId: Long) {
             stockDao.undoIntake(logId, time.now())
+            AppLog.i("Intake", "Cofnięto wpis id=$logId")
             changes.notifyChanged()
         }
 
@@ -94,6 +101,7 @@ class IntakeRepository
             duration: Duration = Duration.ofMinutes(15),
         ) {
             snoozeDao.put(SnoozeEntity(dose.schedule.id, dose.plannedDate, dose.plannedTime, time.now().plus(duration)))
+            AppLog.i("Intake", "Odłożono ${dose.medication.name} (schedule=${dose.schedule.id}) o ${duration.toMinutes()} min")
             changes.notifyChanged()
         }
 
@@ -163,6 +171,10 @@ class IntakeRepository
                 stockDao.recordIntake(
                     IntakeLogEntity(0, medicationId, scheduleId, plannedDate, plannedTime, status, amount, time.now()),
                 )
+            AppLog.i(
+                "Intake",
+                "Zapisano $status lek=$medicationId schedule=$scheduleId dzień=$plannedDate godz=$plannedTime ilość=$amount (wpis id=$id)",
+            )
             changes.notifyChanged()
             return id
         }

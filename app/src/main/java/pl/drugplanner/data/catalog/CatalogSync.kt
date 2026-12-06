@@ -18,6 +18,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import pl.drugplanner.log.AppLog
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,9 +32,15 @@ class CatalogSyncWorker
         private val updater: CatalogUpdater,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result =
-            when (updater.update()) {
-                is CatalogUpdateResult.Updated, CatalogUpdateResult.UpToDate, CatalogUpdateResult.Incompatible -> Result.success()
-                is CatalogUpdateResult.Failed -> if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+            when (val result = updater.update()) {
+                is CatalogUpdateResult.Updated, CatalogUpdateResult.UpToDate, CatalogUpdateResult.Incompatible -> {
+                    AppLog.i("Catalog", "Synchronizacja katalogu: $result")
+                    Result.success()
+                }
+                is CatalogUpdateResult.Failed -> {
+                    AppLog.w("Catalog", "Synchronizacja katalogu nieudana (próba ${runAttemptCount + 1})", result.error)
+                    if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+                }
             }
 
         private companion object {

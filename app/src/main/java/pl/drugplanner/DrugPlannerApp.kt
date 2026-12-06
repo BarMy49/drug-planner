@@ -14,6 +14,7 @@ import pl.drugplanner.data.catalog.CatalogSyncScheduler
 import pl.drugplanner.data.repo.DataChanges
 import pl.drugplanner.data.repo.SettingsRepository
 import pl.drugplanner.di.ApplicationScope
+import pl.drugplanner.log.AppLog
 import pl.drugplanner.reminders.NotificationChannels
 import pl.drugplanner.reminders.ReminderEngine
 import javax.inject.Inject
@@ -40,6 +41,7 @@ class DrugPlannerApp :
 
     @OptIn(FlowPreview::class)
     override fun onCreate() {
+        AppLog.init(this)
         super.onCreate()
         NotificationChannels.create(this)
         scope.launch {
@@ -47,7 +49,10 @@ class DrugPlannerApp :
             engine.onAlarm()
         }
         scope.launch {
-            dataChanges.changes.debounce(300).collect { engine.onDataChanged() }
+            dataChanges.changes.debounce(300).collect {
+                AppLog.d("Data", "Zmiana danych: przeliczam przypomnienia")
+                engine.onDataChanged()
+            }
         }
         scope.launch {
             settings.settings

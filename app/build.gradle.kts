@@ -53,7 +53,14 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Wersja testowa instaluje się obok wydania i zapisuje dziennik do Pobranych (AppLog).
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            buildConfigField("boolean", "FILE_LOGGING", "true")
+        }
         release {
+            buildConfigField("boolean", "FILE_LOGGING", "false")
             // Bez klucza wydania (np. CI dla PR) podpisujemy kluczem debug, żeby dało się sprawdzić wersję po R8.
             // Workflow release.yml bez sekretów kończy się błędem, więc taki plik nie trafi do wydania.
             signingConfig = signingConfigs.getByName(if (releaseStore != null) "release" else "debug")
