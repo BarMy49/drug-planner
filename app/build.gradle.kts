@@ -26,11 +26,11 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Adres manifestu katalogu publikowanego przez workflow catalog.yml (GitHub Releases, stały tag).
+        // Pełny eksport XML Rejestru Produktów Leczniczych (Centrum e-Zdrowia), format v6.0.0.
         buildConfigField(
             "String",
-            "CATALOG_MANIFEST_URL",
-            "\"https://github.com/BarMy49/drug-planner/releases/download/catalog-latest/manifest.json\"",
+            "RPL_EXPORT_URL",
+            "\"https://rejestry.ezdrowie.gov.pl/api/rpl/medicinal-products/public-pl-report/6.0.0/overall.xml\"",
         )
     }
 

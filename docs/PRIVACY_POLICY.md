@@ -1,6 +1,6 @@
 # Polityka prywatności: Planer leków
 
-Ostatnia aktualizacja: 28 listopada 2026
+Ostatnia aktualizacja: 28 grudnia 2026
 
 ## Kto odpowiada za aplikację
 
@@ -27,10 +27,10 @@ Te dane mogą dotyczyć zdrowia. Są zapisywane tylko w pamięci urządzenia.
 
 ## Połączenia z internetem
 
-Jedyne połączenie to pobieranie publicznego katalogu produktów leczniczych (plik bazy i manifest)
-z GitHub Releases repozytorium aplikacji (dane pochodzą z Rejestru Produktów Leczniczych prowadzonego przez Centrum e-Zdrowia), domyślnie raz na 7 dni i tylko przez Wi-Fi. Żądanie nie
-zawiera danych użytkownika ani identyfikatorów urządzenia. Serwer GitHub, jak każdy serwer,
-widzi adres IP urządzenia; zasady GitHub: https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
+Jedyne połączenie to pobieranie publicznego eksportu Rejestru Produktów Leczniczych bezpośrednio z serwera
+Centrum e-Zdrowia (rejestry.ezdrowie.gov.pl), domyślnie raz na 7 dni i tylko przez Wi-Fi, oraz wtedy, gdy użytkownik
+wybierze „Synchronizuj teraz” (dowolna sieć). Katalog leków powstaje z tego pliku na urządzeniu. Żądanie nie zawiera
+danych użytkownika ani identyfikatorów urządzenia. Serwer Centrum e-Zdrowia, jak każdy serwer, widzi adres IP urządzenia.
 
 ## Uprawnienia
 

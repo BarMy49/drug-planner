@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pl.drugplanner.R
@@ -18,7 +19,7 @@ import pl.drugplanner.backup.BackupRepository
 import pl.drugplanner.backup.ImportMode
 import pl.drugplanner.data.catalog.CatalogRepository
 import pl.drugplanner.data.catalog.CatalogSyncScheduler
-import pl.drugplanner.data.catalog.CatalogSyncState
+import pl.drugplanner.data.catalog.CatalogSyncStatus
 import pl.drugplanner.data.repo.AppSettings
 import pl.drugplanner.data.repo.ScheduleRepository
 import pl.drugplanner.data.repo.SettingsRepository
@@ -94,12 +95,16 @@ class SettingsViewModel
         data class CatalogInfo(
             val version: Long,
             val productCount: Int,
-            val sync: CatalogSyncState,
+            val sync: CatalogSyncStatus,
         )
 
         val catalogInfo: StateFlow<CatalogInfo?> =
-            combine(settingsRepository.catalogVersionFlow, catalogSync.observeSyncNow()) { version, sync ->
-                CatalogInfo(version, catalog.productCount(), sync)
+            combine(
+                // Liczba produktów zmienia się tylko z wersją; postęp przychodzi często i nie powinien pytać bazy.
+                settingsRepository.catalogVersionFlow.map { it to catalog.productCount() },
+                catalogSync.observeSyncNow(),
+            ) { (version, productCount), sync ->
+                CatalogInfo(version, productCount, sync)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
         fun syncCatalogNow() = catalogSync.syncNow()

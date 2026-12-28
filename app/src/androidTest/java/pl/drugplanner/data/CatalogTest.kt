@@ -2,31 +2,29 @@ package pl.drugplanner.data
 
 import android.content.Context
 import androidx.room.Room
-import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import pl.drugplanner.data.catalog.CatalogBuilder
 import pl.drugplanner.data.catalog.CatalogDatabase
-import pl.drugplanner.data.catalog.CatalogDownloader
-import pl.drugplanner.data.catalog.CatalogPack
-import pl.drugplanner.data.catalog.CatalogProduct
-import pl.drugplanner.data.catalog.CatalogSearch
-import pl.drugplanner.data.catalog.CatalogText
+import pl.drugplanner.data.catalog.CatalogHttpException
+import pl.drugplanner.data.catalog.CatalogSource
 import pl.drugplanner.data.catalog.CatalogUpdateResult
 import pl.drugplanner.data.catalog.CatalogUpdater
 import pl.drugplanner.di.AppEntryPoint
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
+import java.io.InputStream
+import java.io.SequenceInputStream
 
-/** Wyszukiwanie bez polskich znaków, wyszukiwanie po EAN, błąd pobierania nie psuje katalogu. */
+/** Budowanie katalogu z eksportu RPL, wyszukiwanie bez polskich znaków i po EAN, błąd nie psuje katalogu. */
 @RunWith(AndroidJUnit4::class)
 class CatalogTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -38,85 +36,55 @@ class CatalogTest {
     private fun product(
         id: String,
         name: String,
-        common: String,
-        strength: String,
-    ) = CatalogProduct(id, name, common, strength, "Tabletki", null, "OTC", "PL")
+        common: String = "",
+        attributes: String = "",
+        packs: String = "",
+    ) = """<produktLeczniczy id="$id" nazwaProduktu="$name" nazwaPowszechnieStosowana="$common" moc="200 mg" """ +
+        """rodzajPreparatu="ludzki" waznoscPozwolenia="Bezterminowe" $attributes><opakowania>$packs</opakowania></produktLeczniczy>"""
 
-    /** Buduje plik katalogu tak jak builder: schemat Room, user_version, room_master_table. */
-    private fun buildCatalogFile(
-        name: String,
-        products: List<CatalogProduct>,
-        packs: List<CatalogPack>,
-    ): File {
-        context.deleteDatabase(name)
-        val db =
-            Room
-                .databaseBuilder(context, CatalogDatabase::class.java, name)
-                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-                .build()
-        runBlocking {
-            db.catalogDao().insertProducts(products)
-            db.catalogDao().insertPacks(packs)
-            db.catalogDao().insertSearch(
-                products.map {
-                    CatalogSearch(
-                        it.id,
-                        listOf(
-                            it.name,
-                            it.commonName.orEmpty(),
-                            it.strength.orEmpty(),
-                        ).joinToString(" ", transform = CatalogText::normalize),
-                    )
-                },
-            )
-        }
-        db.close()
-        return context.getDatabasePath(name)
-    }
+    private fun pack(gtin: String) =
+        """<opakowanie kodGTIN="$gtin" kategoriaDostepnosci="OTC" skasowane="NIE"><jednostkiOpakowania>""" +
+            """<jednostkaOpakowania pojemnosc="20" jednostkaPojemnosci="tabl."/></jednostkiOpakowania></opakowanie>"""
 
-    private fun sha256(file: File) = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+    private fun export(
+        date: String,
+        vararg products: String,
+    ) = """<?xml version="1.0" encoding="UTF-8"?><produktyLecznicze stanNaDzien="$date" """ +
+        """xmlns="http://rejestry.ezdrowie.gov.pl/rpl/eksport-danych-v6.0.0">${products.joinToString("")}</produktyLecznicze>"""
 
-    private inner class FakeDownloader(
-        private val file: File,
-        private val version: Long,
-        private val failDownload: Boolean = false,
-        private val wrongSha: Boolean = false,
-    ) : CatalogDownloader {
-        override suspend fun fetchText(url: String): String {
-            val sha = if (wrongSha) "0".repeat(64) else sha256(file)
-            return """{"version":$version,"schemaVersion":1,"generatedAt":"2027-01-04T00:00:00Z","country":"PL",""" +
-                """"url":"catalog-$version.db","sha256":"$sha","size":${file.length()}}"""
-        }
-
-        override suspend fun download(
-            url: String,
-            target: File,
-            maxBytes: Long,
-        ) {
-            if (failDownload) {
-                target.writeBytes(ByteArray(100))
-                throw IOException("Brak sieci (symulacja trybu samolotowego)")
+    private fun update(open: () -> InputStream): CatalogUpdateResult {
+        val source =
+            object : CatalogSource {
+                override fun <T> read(
+                    url: String,
+                    block: (InputStream, Long?) -> T,
+                ): T = open().use { block(it, null) }
             }
-            file.copyTo(target, overwrite = true)
-        }
+        return runBlocking { CatalogUpdater(store, settings, source, CatalogBuilder(context)).update("https://example.invalid/rpl.xml") }
     }
 
-    private val v1 =
-        listOf(product("P1", "Żółtomag", "Magnesii lactas", "48 mg"), product("P2", "Testoprofen", "Ibuprofenum", "200 mg"))
+    private fun update(xml: String) = update { xml.byteInputStream() }
+
+    private fun assertOldCatalogWorks() =
+        runBlocking {
+            assertEquals(20270104L, settings.catalogVersion())
+            assertEquals(listOf("Żółtomag"), repository.search("zolto").map { it.name })
+            assertFalse(File(store.downloadDir(), "catalog-build.tmp").exists())
+        }
 
     @Before
-    fun installV1() =
-        runBlocking {
-            settings.setCatalogVersion(0)
-            val file = buildCatalogFile("catalog-test-v1.db", v1, listOf(CatalogPack("5909990733828", "P2", 20.0, "tabl.", null)))
-            val result = CatalogUpdater(store, settings, FakeDownloader(file, version = 1)).update("https://example.invalid/manifest.json")
-            assertEquals(CatalogUpdateResult.Updated(1), result)
-        }
-
-    @After
-    fun cleanup() {
-        context.deleteDatabase("catalog-test-v1.db")
-        context.deleteDatabase("catalog-test-v2.db")
+    fun installV1() {
+        runBlocking { settings.setCatalogVersion(0) }
+        val result =
+            update(
+                export(
+                    "2027-01-04",
+                    product("P1", "Żółtomag", "Magnesii lactas", packs = pack("5909990733828") + pack("5909990733829")),
+                    // Ten sam kod co w P1: zostaje przy pierwszym produkcie.
+                    product("P2", "Testoprofen", "Ibuprofenum", packs = pack("05909990733828") + pack("96385074")),
+                ),
+            )
+        assertEquals(CatalogUpdateResult.Updated(20270104), result)
     }
 
     @Test
@@ -131,37 +99,56 @@ class CatalogTest {
     @Test
     fun eanLookupAccepts14DigitCodes() =
         runBlocking {
-            assertEquals("Testoprofen", repository.byEan("05909990733828")!!.product.name)
+            assertEquals("Żółtomag", repository.byEan("05909990733828")!!.product.name)
+            assertEquals("Testoprofen", repository.byEan("96385074")!!.product.name)
             assertEquals(20.0, repository.byEan("5909990733828")!!.pack!!.packSize!!, 0.0)
+            assertNull(repository.byEan("5909990733829")) // zła suma kontrolna
             assertNull(repository.byEan("5901234123457"))
         }
 
     @Test
-    fun failedDownloadKeepsExistingCatalog() =
+    fun onlyActiveHumanProductsAreKept() =
         runBlocking {
-            val v2 = buildCatalogFile("catalog-test-v2.db", listOf(product("P9", "Nowolek", "Novum", "1 mg")), emptyList())
-            val failed =
-                CatalogUpdater(
-                    store,
-                    settings,
-                    FakeDownloader(v2, version = 2, failDownload = true),
-                ).update("https://example.invalid/m.json")
-            assertTrue(failed is CatalogUpdateResult.Failed)
-            val badSha =
-                CatalogUpdater(
-                    store,
-                    settings,
-                    FakeDownloader(v2, version = 2, wrongSha = true),
-                ).update("https://example.invalid/m.json")
-            assertTrue(badSha is CatalogUpdateResult.Failed)
-            assertEquals(1L, settings.catalogVersion())
-            assertEquals(listOf("Żółtomag"), repository.search("zolto").map { it.name })
+            val result =
+                update(
+                    export(
+                        "2027-01-11",
+                        product("P1", "Ludzki"),
+                        product("P2", "Zwierzol").replace("ludzki", "weterynaryjny"),
+                        product("P3", "Wygaslol").replace("Bezterminowe", "2027-01-10"),
+                    ),
+                )
+            assertEquals(CatalogUpdateResult.Updated(20270111), result)
+            assertEquals(1, repository.productCount())
+        }
 
-            val ok = CatalogUpdater(store, settings, FakeDownloader(v2, version = 2)).update("https://example.invalid/m.json")
-            assertEquals(CatalogUpdateResult.Updated(2), ok)
+    @Test
+    fun failedUpdateKeepsExistingCatalog() {
+        val v2 = export("2027-01-11", product("P9", "Nowolek"))
+        val failures =
+            listOf<() -> InputStream>(
+                { throw CatalogHttpException(500, "https://example.invalid/rpl.xml") },
+                // Połączenie zerwane w trakcie, już po zapisaniu pierwszych produktów.
+                { SequenceInputStream(v2.substringBefore("</produktyLecznicze>").byteInputStream(), BrokenStream()) },
+                { v2.substringBefore("</produktyLecznicze>").byteInputStream() },
+                { "<!DOCTYPE html><html><body>Przerwa</body></html>".byteInputStream() },
+                { export("2027-01-11").byteInputStream() },
+            )
+        failures.forEachIndexed { index, open ->
+            assertTrue("Przypadek $index", update(open) is CatalogUpdateResult.Failed)
+            assertOldCatalogWorks()
+        }
+
+        assertEquals(CatalogUpdateResult.Updated(20270111), update(v2))
+        runBlocking {
             assertEquals(listOf("Nowolek"), repository.search("nowo").map { it.name })
             assertTrue(repository.search("zolto").isEmpty())
         }
+    }
+
+    private class BrokenStream : InputStream() {
+        override fun read(): Int = throw IOException("Brak sieci (symulacja trybu samolotowego)")
+    }
 
     @Test
     fun bundledAssetPassesRoomValidation() =
@@ -178,12 +165,10 @@ class CatalogTest {
         }
 
     @Test
-    fun sameOrOlderVersionIsSkipped() =
-        runBlocking {
-            val file = buildCatalogFile("catalog-test-v2.db", v1, emptyList())
-            assertEquals(
-                CatalogUpdateResult.UpToDate,
-                CatalogUpdater(store, settings, FakeDownloader(file, version = 1)).update("https://example.invalid/m.json"),
-            )
-        }
+    fun sameOrOlderVersionIsSkippedAfterHeader() {
+        // Reszta pliku nie jest czytana, więc nie przeszkadza, że go brakuje.
+        val headerOnly = export("2027-01-04").substringBefore("</produktyLecznicze>") + " ".repeat(20_000)
+        assertEquals(CatalogUpdateResult.UpToDate, update(headerOnly))
+        assertOldCatalogWorks()
+    }
 }
