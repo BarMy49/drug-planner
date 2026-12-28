@@ -233,6 +233,8 @@
     <string name="settings_catalog_builtin">built-in</string>
     <string name="settings_catalog_sync">Sync now</string>
     <string name="settings_catalog_syncing">Syncing…</string>
+    <string name="settings_catalog_connecting">Connecting to the register…</string>
+    <string name="settings_catalog_progress">Downloaded %1$d MB of about %2$d MB</string>
     <string name="settings_catalog_failed">Could not download the catalog. The current catalog keeps working.</string>
     <string name="settings_catalog_refused">The register refused the download. The current catalog keeps working. Try again later.</string>
     <string name="settings_catalog_done">The catalog is up to date.</string>

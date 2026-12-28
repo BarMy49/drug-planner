@@ -57,8 +57,8 @@ class CatalogTest {
             object : CatalogSource {
                 override fun <T> read(
                     url: String,
-                    block: (InputStream) -> T,
-                ): T = open().use(block)
+                    block: (InputStream, Long?) -> T,
+                ): T = open().use { block(it, null) }
             }
         return runBlocking { CatalogUpdater(store, settings, source, CatalogBuilder(context)).update("https://example.invalid/rpl.xml") }
     }

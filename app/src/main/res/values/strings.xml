@@ -241,6 +241,8 @@
     <string name="settings_catalog_builtin">wbudowana</string>
     <string name="settings_catalog_sync">Synchronizuj teraz</string>
     <string name="settings_catalog_syncing">Synchronizacja…</string>
+    <string name="settings_catalog_connecting">Łączenie z rejestrem…</string>
+    <string name="settings_catalog_progress">Pobrano %1$d MB z ok. %2$d MB</string>
     <string name="settings_catalog_failed">Nie udało się pobrać katalogu. Dotychczasowy katalog działa bez zmian.</string>
     <string name="settings_catalog_refused">Rejestr leków odmówił pobrania. Dotychczasowy katalog działa bez zmian. Spróbuj ponownie później.</string>
     <string name="settings_catalog_done">Katalog jest aktualny.</string>

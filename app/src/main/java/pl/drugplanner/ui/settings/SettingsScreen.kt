@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,6 +44,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pl.drugplanner.R
 import pl.drugplanner.backup.ImportMode
+import pl.drugplanner.data.catalog.CatalogProgress
 import pl.drugplanner.data.catalog.CatalogSyncState
 import pl.drugplanner.domain.ReminderSettings
 import pl.drugplanner.domain.TimeSlot
@@ -135,12 +137,12 @@ fun SettingsScreen(
             )
             OutlinedButton(
                 onClick = viewModel::syncCatalogNow,
-                enabled = info.sync != CatalogSyncState.RUNNING,
+                enabled = info.sync.state != CatalogSyncState.RUNNING,
                 modifier = Modifier.padding(horizontal = 16.dp),
             ) {
                 Text(
                     stringResource(
-                        if (info.sync ==
+                        if (info.sync.state ==
                             CatalogSyncState.RUNNING
                         ) {
                             R.string.settings_catalog_syncing
@@ -150,7 +152,8 @@ fun SettingsScreen(
                     ),
                 )
             }
-            when (info.sync) {
+            if (info.sync.state == CatalogSyncState.RUNNING) CatalogSyncProgress(info.sync.progress)
+            when (info.sync.state) {
                 CatalogSyncState.FAILED -> R.string.settings_catalog_failed
                 CatalogSyncState.REFUSED -> R.string.settings_catalog_refused
                 CatalogSyncState.SUCCEEDED -> R.string.settings_catalog_done
@@ -372,3 +375,29 @@ private fun SlotDialog(
         }
     }
 }
+
+/** Pasek nieokreślony, dopóki nie płyną dane albo gdy plik okazał się większy, niż zakładaliśmy. */
+@Composable
+internal fun CatalogSyncProgress(progress: CatalogProgress?) {
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    if (progress != null && progress.readBytes <= progress.totalBytes) {
+        LinearProgressIndicator(progress = { progress.readBytes.toFloat() / progress.totalBytes }, modifier = modifier)
+    } else {
+        LinearProgressIndicator(modifier = modifier)
+    }
+    Text(
+        if (progress == null) {
+            stringResource(R.string.settings_catalog_connecting)
+        } else {
+            stringResource(
+                R.string.settings_catalog_progress,
+                (progress.readBytes / BYTES_IN_MB).toInt(),
+                (maxOf(progress.readBytes, progress.totalBytes) / BYTES_IN_MB).toInt(),
+            )
+        },
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+}
+
+private const val BYTES_IN_MB = 1_000_000L

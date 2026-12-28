@@ -32,7 +32,7 @@ class CatalogSyncWorker
         private val updater: CatalogUpdater,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result =
-            when (val result = updater.update()) {
+            when (val result = updater.update(onProgress = ::report)) {
                 is CatalogUpdateResult.Updated, CatalogUpdateResult.UpToDate -> {
                     Result.success()
                 }
@@ -47,7 +47,13 @@ class CatalogSyncWorker
                 }
             }
 
+        private fun report(progress: CatalogProgress) {
+            setProgressAsync(workDataOf(KEY_READ to progress.readBytes, KEY_TOTAL to progress.totalBytes))
+        }
+
         companion object {
+            const val KEY_READ = "read"
+            const val KEY_TOTAL = "total"
             const val KEY_MANUAL = "manual"
             const val KEY_REFUSED = "refused"
             private const val MAX_ATTEMPTS = 3
@@ -56,6 +62,12 @@ class CatalogSyncWorker
 
 /** [REFUSED]: rejestr odpowiedział błędem HTTP; [FAILED]: każdy inny błąd (np. brak sieci). */
 enum class CatalogSyncState { IDLE, RUNNING, FAILED, REFUSED, SUCCEEDED }
+
+/** [progress] jest znany dopiero, gdy zaczną płynąć dane; wcześniej (łączenie, czekanie na sieć) jest null. */
+data class CatalogSyncStatus(
+    val state: CatalogSyncState,
+    val progress: CatalogProgress? = null,
+)
 
 @Singleton
 class CatalogSyncScheduler
@@ -85,29 +97,37 @@ class CatalogSyncScheduler
             workManager.enqueueUniqueWork(ONE_TIME, ExistingWorkPolicy.REPLACE, request)
         }
 
-        fun observeSyncNow(): Flow<CatalogSyncState> =
+        fun observeSyncNow(): Flow<CatalogSyncStatus> =
             workManager.getWorkInfosForUniqueWorkFlow(ONE_TIME).map { infos ->
                 val info = infos.lastOrNull()
-                when (info?.state) {
-                    WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
-                        CatalogSyncState.RUNNING
-                    }
+                CatalogSyncStatus(stateOf(info), info?.takeIf { it.state == WorkInfo.State.RUNNING }?.let(::progressOf))
+            }
 
-                    WorkInfo.State.FAILED -> {
-                        if (info.outputData.getBoolean(CatalogSyncWorker.KEY_REFUSED, false)) {
-                            CatalogSyncState.REFUSED
-                        } else {
-                            CatalogSyncState.FAILED
-                        }
-                    }
+        private fun progressOf(info: WorkInfo): CatalogProgress? {
+            val total = info.progress.getLong(CatalogSyncWorker.KEY_TOTAL, 0)
+            return if (total > 0) CatalogProgress(info.progress.getLong(CatalogSyncWorker.KEY_READ, 0), total) else null
+        }
 
-                    WorkInfo.State.SUCCEEDED -> {
-                        CatalogSyncState.SUCCEEDED
-                    }
+        private fun stateOf(info: WorkInfo?): CatalogSyncState =
+            when (info?.state) {
+                WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
+                    CatalogSyncState.RUNNING
+                }
 
-                    WorkInfo.State.CANCELLED, null -> {
-                        CatalogSyncState.IDLE
+                WorkInfo.State.FAILED -> {
+                    if (info.outputData.getBoolean(CatalogSyncWorker.KEY_REFUSED, false)) {
+                        CatalogSyncState.REFUSED
+                    } else {
+                        CatalogSyncState.FAILED
                     }
+                }
+
+                WorkInfo.State.SUCCEEDED -> {
+                    CatalogSyncState.SUCCEEDED
+                }
+
+                WorkInfo.State.CANCELLED, null -> {
+                    CatalogSyncState.IDLE
                 }
             }
 
