@@ -22,8 +22,8 @@ android {
         applicationId = "pl.drugplanner"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Pełny eksport XML Rejestru Produktów Leczniczych (Centrum e-Zdrowia), format v6.0.0.
