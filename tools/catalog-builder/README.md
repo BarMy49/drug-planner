@@ -1,6 +1,9 @@
 # catalog-builder
 
-Buduje `catalog.db` (SQLite) i `manifest.json` dla aplikacji. Wymaga tylko Pythona 3.10+ (biblioteka standardowa).
+Narzędzie deweloperskie. Aplikacja buduje katalog sama, na urządzeniu (`RplExportParser.kt`, `CatalogBuilder.kt`).
+Skrypt służy do przygotowania pustej bazy w assets i do porównania wyniku aplikacji z niezależną implementacją;
+testy obu stron używają tych samych plików (`test_vectors.json`, `fixtures/rpl_sample.xml`).
+Wymaga tylko Pythona 3.10+ (biblioteka standardowa).
 
 ```bash
 python3 test_build_catalog.py                                  # testy

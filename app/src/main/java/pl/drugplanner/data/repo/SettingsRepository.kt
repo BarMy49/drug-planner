@@ -72,7 +72,7 @@ class SettingsRepository
 
         suspend fun setCatalogWifiOnly(value: Boolean) = store.edit { it[CATALOG_WIFI_ONLY] = value }
 
-        /** Wersja zainstalowanego katalogu z manifestu (0 = wersja z assets). */
+        /** Wersja zainstalowanego katalogu: data stanu rejestru jako RRRRMMDD (0 = pusty katalog z assets). */
         suspend fun catalogVersion(): Long = catalogState.data.first()[CATALOG_VERSION] ?: 0L
 
         val catalogVersionFlow: Flow<Long> = catalogState.data.map { it[CATALOG_VERSION] ?: 0L }

@@ -52,6 +52,7 @@ Podgląd ustawionego alarmu: `adb shell dumpsys alarm | grep -A3 pl.drugplanner`
 1. Włącz tryb samolotowy, Ustawienia → Katalog → Synchronizuj teraz.
 2. Oczekiwane: komunikat o błędzie, dotychczasowy katalog działa (wyszukiwanie zwraca wyniki).
 3. Przerwij pobieranie w trakcie (wyłącz Wi-Fi). Oczekiwane: katalog bez zmian, kolejna synchronizacja się udaje.
+4. Pełna synchronizacja z rejestru na fizycznym telefonie (ok. 75 MB). Oczekiwane: data katalogu i ok. 18 tys. produktów w ustawieniach, wyszukiwanie i skaner działają; zapisz czas w tabeli.
 
 ## 7. Kopia zapasowa i historia
 

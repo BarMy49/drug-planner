@@ -152,6 +152,7 @@ fun SettingsScreen(
             }
             when (info.sync) {
                 CatalogSyncState.FAILED -> R.string.settings_catalog_failed
+                CatalogSyncState.REFUSED -> R.string.settings_catalog_refused
                 CatalogSyncState.SUCCEEDED -> R.string.settings_catalog_done
                 else -> null
             }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp)) }
@@ -159,6 +160,7 @@ fun SettingsScreen(
         settings?.let { current ->
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_catalog_wifi)) },
+                supportingContent = { Text(stringResource(R.string.settings_catalog_wifi_description)) },
                 trailingContent = { Switch(checked = current.catalogWifiOnly, onCheckedChange = null) },
                 modifier =
                     Modifier.toggleable(

@@ -242,9 +242,11 @@
     <string name="settings_catalog_sync">Synchronizuj teraz</string>
     <string name="settings_catalog_syncing">Synchronizacja…</string>
     <string name="settings_catalog_failed">Nie udało się pobrać katalogu. Dotychczasowy katalog działa bez zmian.</string>
+    <string name="settings_catalog_refused">Rejestr leków odmówił pobrania. Dotychczasowy katalog działa bez zmian. Spróbuj ponownie później.</string>
     <string name="settings_catalog_done">Katalog jest aktualny.</string>
-    <string name="settings_catalog_wifi">Pobieraj tylko przez Wi-Fi</string>
-    <string name="settings_catalog_source">Źródło danych: Rejestr Produktów Leczniczych (Centrum e-Zdrowia). Pobierany jest tylko katalog, bez żadnych danych o Tobie.</string>
+    <string name="settings_catalog_wifi">Aktualizuj automatycznie tylko przez Wi-Fi</string>
+    <string name="settings_catalog_wifi_description">Aktualizacja co 7 dni pobiera ok. 75 MB. „Synchronizuj teraz” używa dowolnej sieci.</string>
+    <string name="settings_catalog_source">Źródło danych: Rejestr Produktów Leczniczych (Centrum e-Zdrowia). Aplikacja łączy się bezpośrednio z rejestrem i nie wysyła żadnych danych o Tobie.</string>
     <string name="history_title">Historia przyjęć</string>
     <string name="history_prev_month">Poprzedni miesiąc</string>
     <string name="history_next_month">Następny miesiąc</string>

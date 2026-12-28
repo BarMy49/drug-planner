@@ -39,21 +39,21 @@ class CatalogStore
                 .also { db = it }
 
         /**
-         * Zamyka bieżącą bazę i zastępuje plik [verified] (już sprawdzonym) jednym atomowym przeniesieniem.
+         * Zamyka bieżącą bazę i zastępuje plik [built] (kompletnym i zamkniętym) jednym atomowym przeniesieniem.
          * Jeśli przeniesienie się nie uda, zostaje poprzedni plik.
          */
-        suspend fun replaceWith(verified: File) =
+        suspend fun replaceWith(built: File) =
             mutex.withLock {
                 withContext(Dispatchers.IO) {
                     db?.close()
                     db = null
                     val target = context.getDatabasePath(CatalogDatabase.NAME)
                     target.parentFile?.mkdirs()
-                    Files.move(verified.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                    Files.move(built.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
                     listOf("-journal", "-wal", "-shm").forEach { File(target.path + it).delete() }
                 }
             }
 
-        /** Katalog do pobierania plików na tym samym systemie plików co baza (warunek atomowego przeniesienia). */
+        /** Katalog na budowany plik, na tym samym systemie plików co baza (warunek atomowego przeniesienia). */
         fun downloadDir(): File = context.noBackupFilesDir
     }

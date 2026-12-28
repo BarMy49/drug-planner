@@ -84,7 +84,7 @@ interface CatalogDao {
     suspend fun insertSearch(items: List<CatalogSearch>)
 }
 
-/** Osobna baza katalogu (catalog.db), budowana przez tools/catalog-builder, tylko do odczytu. */
+/** Osobna baza katalogu (catalog.db), budowana na urządzeniu przez [CatalogBuilder], potem tylko do odczytu. */
 @Database(
     entities = [CatalogProduct::class, CatalogPack::class, CatalogSearch::class],
     version = CatalogDatabase.VERSION,
